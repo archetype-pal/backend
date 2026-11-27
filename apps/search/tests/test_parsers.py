@@ -53,14 +53,14 @@ _DATE_WINDOW = {"min_date": "1100", "max_date": "1200", "at_most_or_least": "at 
 
 def test_meilisearch_filter_keeps_date_range_on_dated_indexes():
     query = parse_search_query(_DATE_WINDOW, IndexType.ITEM_PARTS)
-    assert build_meilisearch_filter(query.filter_spec) == "date_min >= 1100 AND date_max <= 1200 AND date_max <= 1125"
+    assert build_meilisearch_filter(query.filter_spec) == "date_max >= 1100 AND date_min <= 1200 AND date_max <= 1125"
 
 
 @pytest.mark.parametrize("index_type", [IndexType.HANDS, IndexType.ITEM_IMAGES])
 def test_meilisearch_filter_keeps_date_range_on_images_and_hands(index_type):
     # Images and hands carry the numeric bounds too, so the date window reaches them.
     query = parse_search_query(_DATE_WINDOW, index_type)
-    assert build_meilisearch_filter(query.filter_spec) == "date_min >= 1100 AND date_max <= 1200 AND date_max <= 1125"
+    assert build_meilisearch_filter(query.filter_spec) == "date_max >= 1100 AND date_min <= 1200 AND date_max <= 1125"
 
 
 @pytest.mark.parametrize("index_type", [IndexType.SCRIBES])
@@ -77,7 +77,7 @@ def test_a_prefixed_date_window_filters_on_that_date(index_type, field):
     params = {f"{field}__{name}": value for name, value in _DATE_WINDOW.items()}
     query = parse_search_query({**params, "min_date": "1000"}, index_type)
     assert build_meilisearch_filter(query.filter_spec) == (
-        f"date_min >= 1000 AND {field}_min >= 1100 AND {field}_max <= 1200 AND {field}_max <= 1125"
+        f"date_max >= 1000 AND {field}_max >= 1100 AND {field}_min <= 1200 AND {field}_max <= 1125"
     )
 
 
