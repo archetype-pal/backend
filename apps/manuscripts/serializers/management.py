@@ -346,6 +346,42 @@ class ItemPartWorkspaceImageSerializer(serializers.ModelSerializer):
         return obj.image.name if obj.image else None
 
 
+class ProbableDatesManagementSerializer(serializers.ModelSerializer):
+    probable_dates = OrderedDatesField(
+        child_relation=serializers.PrimaryKeyRelatedField(queryset=Date.objects.all()), required=False
+    )
+
+    def validate_probable_dates(self, value: list[Date]) -> list[Date]:
+        if len({date.pk for date in value}) != len(value):
+            raise serializers.ValidationError("A probable date can be listed only once.")
+        return value
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        record = self.instance
+        date = attrs["date"] if "date" in attrs else getattr(record, "date", None)
+        probable_dates = attrs.get("probable_dates", record.probable_dates.all() if record else [])
+        if date is not None and date in probable_dates:
+            raise serializers.ValidationError({"probable_dates": "A probable date cannot be the attributed date."})
+        return attrs
+
+    def create(self, validated_data):
+        probable_dates = validated_data.pop("probable_dates", None)
+        with transaction.atomic():
+            record = super().create(validated_data)
+            if probable_dates is not None:
+                record.probable_dates.set(probable_dates)
+        return record
+
+    def update(self, instance, validated_data):
+        probable_dates = validated_data.pop("probable_dates", None)
+        with transaction.atomic():
+            record = super().update(instance, validated_data)
+            if probable_dates is not None:
+                record.probable_dates.set(probable_dates)
+        return record
+
+
 class TextManagementSerializer(serializers.ModelSerializer):
     date_display = serializers.StringRelatedField(source="date", read_only=True)
     item_part_count = serializers.IntegerField(read_only=True, default=0)
@@ -457,11 +493,7 @@ class HistoricalItemDetailManagementSerializer(serializers.ModelSerializer):
         ]
 
 
-class HistoricalItemWriteManagementSerializer(serializers.ModelSerializer):
-    probable_dates = OrderedDatesField(
-        child_relation=serializers.PrimaryKeyRelatedField(queryset=Date.objects.all()), required=False
-    )
-
+class HistoricalItemWriteManagementSerializer(ProbableDatesManagementSerializer):
     class Meta:
         model = HistoricalItem
         fields = [
@@ -476,33 +508,3 @@ class HistoricalItemWriteManagementSerializer(serializers.ModelSerializer):
             "dating_notes",
         ]
         extra_kwargs = {"probable_text_date": {"write_only": True}, "dating_notes": {"write_only": True}}
-
-    def validate_probable_dates(self, value: list[Date]) -> list[Date]:
-        if len({date.pk for date in value}) != len(value):
-            raise serializers.ValidationError("A probable date can be listed only once.")
-        return value
-
-    def validate(self, attrs):
-        attrs = super().validate(attrs)
-        item = self.instance
-        date = attrs["date"] if "date" in attrs else getattr(item, "date", None)
-        probable_dates = attrs.get("probable_dates", item.probable_dates.all() if item else [])
-        if date is not None and date in probable_dates:
-            raise serializers.ValidationError({"probable_dates": "A probable date cannot be the attributed date."})
-        return attrs
-
-    def create(self, validated_data):
-        probable_dates = validated_data.pop("probable_dates", None)
-        with transaction.atomic():
-            item = super().create(validated_data)
-            if probable_dates is not None:
-                item.probable_dates.set(probable_dates)
-        return item
-
-    def update(self, instance, validated_data):
-        probable_dates = validated_data.pop("probable_dates", None)
-        with transaction.atomic():
-            item = super().update(instance, validated_data)
-            if probable_dates is not None:
-                item.probable_dates.set(probable_dates)
-        return item
