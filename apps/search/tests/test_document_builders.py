@@ -6,6 +6,8 @@ test_annotation_id_documents.py; `test_registry_drift.py` checks that every
 registered attribute is emitted by every builder.
 """
 
+import json
+
 import pytest
 
 from apps.manuscripts.tests.factories import image_text, text_region
@@ -186,6 +188,15 @@ def test_hand_builder_emits_minimal_doc():
     # The hand's own date, as the string and the numeric bounds the date window filters on.
     assert doc["date"] == hand.date.date
     assert (doc["date_min"], doc["date_max"]) == (hand.date.min_weight, hand.date.max_weight)
+
+
+@pytest.mark.django_db
+def test_hand_builder_leaves_out_the_internal_note():
+    from apps.scribes.tests.factories import HandFactory
+
+    doc = build_hand_document(HandFactory(internal_note="Staff only remark."))
+
+    assert "Staff only remark." not in json.dumps(doc)
 
 
 @pytest.mark.django_db

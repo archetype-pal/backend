@@ -256,3 +256,13 @@ class TestHandManagementViewSet:
                 cast(Hand, HandFactory()).probable_dates.add(*DateFactory.create_batch(2))
 
         assert_query_count_constant(management_client, self._url(), add_hands)
+
+    def test_the_internal_note_is_saved_and_read_back(self, management_client):
+        hand = HandFactory()
+
+        response = management_client.patch(
+            self._url(hand.pk), data={"internal_note": "Checked against the facsimile."}, format="json"
+        )
+
+        assert response.status_code == 200, response.json()
+        assert management_client.get(self._url(hand.pk)).json()["internal_note"] == "Checked against the facsimile."
