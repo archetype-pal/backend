@@ -16,6 +16,8 @@ from apps.manuscripts.models import (
     ItemPart,
     MsDescArea,
     Repository,
+    Text,
+    TextItemPart,
 )
 
 
@@ -135,6 +137,22 @@ class MsDescAreaFactory(factory.django.DjangoModelFactory):
     item_part = factory.SubFactory(ItemPartFactory)
     area = MsDescArea.Area.PHYS_DESC
     content = "<physDesc><objectDesc form='codex'><p>Parchment codex.</p></objectDesc></physDesc>"
+
+
+class TextFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = Text
+
+    name = factory.Sequence(lambda n: f"Text {n}")
+    date = factory.SubFactory("apps.common.tests.factories.DateFactory")
+
+
+class TextItemPartFactory(factory.django.DjangoModelFactory):
+    class Meta:
+        model = TextItemPart
+
+    text = factory.SubFactory(TextFactory)
+    item_part = factory.SubFactory(ItemPartFactory)
 
 
 # A legacy data-dpt transcription as the DigiPal import left it; the TEI migration tests convert it.
