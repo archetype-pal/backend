@@ -57,7 +57,11 @@ class HandViewSet(ReadOnlyModelViewSet):
 
 
 class ScribeManagementViewSet(ManagementViewSet):
-    queryset = Scribe.objects.select_related("period", "scriptorium").annotate(hand_count=Count("hand"))
+    queryset = (
+        Scribe.objects.select_related("period", "scriptorium")
+        .prefetch_related("probable_dates")
+        .annotate(hand_count=Count("hand"))
+    )
     serializer_class = ScribeManagementSerializer
     filterset_fields = ["period"]
     search_fields = ["name", "scriptorium__name"]
@@ -65,7 +69,7 @@ class ScribeManagementViewSet(ManagementViewSet):
 
 
 class HandManagementViewSet(ManagementViewSet):
-    queryset = _HAND_QUERYSET.prefetch_related("item_part_images")
+    queryset = _HAND_QUERYSET.prefetch_related("item_part_images", "probable_dates")
     serializer_class = HandManagementSerializer
     filterset_fields = ["scribe", "item_part", "script", "date"]
     search_fields = ["name", "scribe__name", "script__name", "place__name"]

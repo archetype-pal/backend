@@ -635,6 +635,15 @@ components:
         period_display:
           type: string
           nullable: true
+        probable_dates:
+          type: array
+          items:
+            type: integer
+          description: >-
+            Ids of the scribe's probable dates, ordered by their years, then label. Each date once,
+            and never the period. Left out on a write, the list is unchanged.
+        dating_notes:
+          type: string
         scriptorium:
           type: integer
           nullable: true
@@ -675,6 +684,15 @@ components:
         date_display:
           type: string
           nullable: true
+        probable_dates:
+          type: array
+          items:
+            type: integer
+          description: >-
+            Ids of the hand's probable dates, ordered by their years, then label. Each date once,
+            and never the hand's date. Left out on a write, the list is unchanged.
+        dating_notes:
+          type: string
         place:
           type: integer
           nullable: true
