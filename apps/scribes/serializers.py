@@ -30,21 +30,31 @@ class IdiographSerializer(serializers.ModelSerializer):
         fields = ["id", "name", "character"]
 
 
-class ScribeSerializer(serializers.ModelSerializer):
+class PublicDatingSerializer(serializers.ModelSerializer):
+    probable_dates = DatesByWeightField(child_relation=serializers.StringRelatedField(), read_only=True)
+
+    def get_fields(self):
+        fields = super().get_fields()
+        if not self.context.get("show_dating"):
+            del fields["probable_dates"], fields["dating_notes"]
+        return fields
+
+
+class ScribeSerializer(PublicDatingSerializer):
     period = serializers.StringRelatedField()
     scriptorium = serializers.CharField(source="scriptorium.name", default="", read_only=True)
     idiographs = serializers.SerializerMethodField()
 
     class Meta:
         model = Scribe
-        fields = ["id", "name", "period", "scriptorium", "idiographs"]
+        fields = ["id", "name", "period", "probable_dates", "dating_notes", "scriptorium", "idiographs"]
 
     def get_idiographs(self, instance):
         allographs = get_scribe_idiographs(instance)
         return IdiographSerializer(allographs, many=True).data
 
 
-class HandSerializer(serializers.ModelSerializer):
+class HandSerializer(PublicDatingSerializer):
     # A hand under DigiPal's placeholder scribe (`Scribe.is_placeholder`) has no scribe.
     scribe = serializers.SerializerMethodField()
     scriptorium = serializers.SerializerMethodField()
@@ -65,6 +75,8 @@ class HandSerializer(serializers.ModelSerializer):
             "script",
             "display_order",
             "date",
+            "probable_dates",
+            "dating_notes",
             "place",
             "descriptions",
             "scriptorium",

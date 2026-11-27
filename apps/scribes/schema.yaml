@@ -570,6 +570,16 @@ components:
         period:
           type: string
           nullable: true
+        probable_dates:
+          type: array
+          items:
+            type: string
+          description: >-
+            Labels of the scribe's probable dates, ordered by their years, then label. Present only
+            while the site feature `features.handScribeDating` is on.
+        dating_notes:
+          type: string
+          description: Present only while the site feature `features.handScribeDating` is on.
         scriptorium:
           type: string
         idiographs:
@@ -612,6 +622,16 @@ components:
         date:
           type: string
           nullable: true
+        probable_dates:
+          type: array
+          items:
+            type: string
+          description: >-
+            Labels of the hand's probable dates, ordered by their years, then label. Present only
+            while the site feature `features.handScribeDating` is on.
+        dating_notes:
+          type: string
+          description: Present only while the site feature `features.handScribeDating` is on.
         place:
           type: string
           nullable: true
