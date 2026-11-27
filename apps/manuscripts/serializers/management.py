@@ -382,13 +382,13 @@ class ProbableDatesManagementSerializer(serializers.ModelSerializer):
         return record
 
 
-class TextManagementSerializer(serializers.ModelSerializer):
+class TextManagementSerializer(ProbableDatesManagementSerializer):
     date_display = serializers.StringRelatedField(source="date", read_only=True)
     item_part_count = serializers.IntegerField(read_only=True, default=0)
 
     class Meta:
         model = Text
-        fields = ["id", "name", "date", "date_display", "item_part_count"]
+        fields = ["id", "name", "date", "date_display", "probable_dates", "dating_notes", "item_part_count"]
 
     def validate_name(self, value: str) -> str:
         name = value.strip()
@@ -404,6 +404,10 @@ class TextItemPartManagementSerializer(serializers.ModelSerializer):
     text_name = serializers.CharField(source="text.name", read_only=True)
     text_date = serializers.IntegerField(source="text.date_id", read_only=True)
     text_date_display = serializers.StringRelatedField(source="text.date", read_only=True)
+    text_probable_dates = OrderedDatesField(
+        source="text.probable_dates", child_relation=serializers.PrimaryKeyRelatedField(read_only=True), read_only=True
+    )
+    text_dating_notes = serializers.CharField(source="text.dating_notes", read_only=True)
     copy_date_display = serializers.StringRelatedField(source="copy_date", read_only=True)
 
     class Meta:
@@ -415,6 +419,8 @@ class TextItemPartManagementSerializer(serializers.ModelSerializer):
             "text_name",
             "text_date",
             "text_date_display",
+            "text_probable_dates",
+            "text_dating_notes",
             "copy_date",
             "copy_date_display",
             "locus",
