@@ -39,6 +39,8 @@ def test_a_text_is_created_then_found_by_name_with_its_item_part_count(managemen
         "name": "Charter of King David",
         "date": date.pk,
         "date_display": "1124x1153",
+        "probable_dates": [],
+        "dating_notes": "",
         "item_part_count": 0,
     }
     text = Text.objects.get(pk=response.data["id"])
@@ -124,6 +126,8 @@ def test_a_text_is_added_to_an_item_part_edited_and_removed(management_client):
         "text_name": text.name,
         "text_date": None,
         "text_date_display": None,
+        "text_probable_dates": [],
+        "text_dating_notes": "",
         "copy_date": copy_date.pk,
         "copy_date_display": "s. xiii in.",
         "locus": "ff. 1r-2v",
@@ -210,6 +214,8 @@ def test_the_workspace_lists_the_texts_of_each_part(management_client):
             "text_name": link.text.name,
             "text_date": None,
             "text_date_display": None,
+            "text_probable_dates": [],
+            "text_dating_notes": "",
             "copy_date": None,
             "copy_date_display": None,
             "locus": "f. 1r",
@@ -237,13 +243,19 @@ def test_the_public_part_lists_its_texts_in_the_order_they_were_added(api_client
             "id": dated.pk,
             "locus": "ff. 1r-2v",
             "copy_date": "s. xiii in.",
-            "text": {"id": dated.text_id, "name": "Zeta", "date": "1153x1165"},
+            "text": {
+                "id": dated.text_id,
+                "name": "Zeta",
+                "date": "1153x1165",
+                "probable_dates": [],
+                "dating_notes": "",
+            },
         },
         {
             "id": undated.pk,
             "locus": "",
             "copy_date": None,
-            "text": {"id": undated.text_id, "name": "Alpha", "date": None},
+            "text": {"id": undated.text_id, "name": "Alpha", "date": None, "probable_dates": [], "dating_notes": ""},
         },
     ]
 
