@@ -29,6 +29,7 @@ def optimize_historical_item_management_queryset(
             "msdesc_areas",
         )
         return queryset.select_related("date", "format").prefetch_related(
+            "probable_dates",
             "catalogue_numbers__catalogue",
             "descriptions__source",
             "origins__place",

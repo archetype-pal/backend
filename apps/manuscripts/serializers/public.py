@@ -2,6 +2,7 @@ from typing import cast
 
 from rest_framework import serializers
 
+from apps.common.models import Date
 from apps.manuscripts.models import (
     BibliographicSource,
     CatalogueNumber,
@@ -15,6 +16,15 @@ from apps.manuscripts.models import (
     MsDescArea,
     Repository,
 )
+
+
+def date_order(date: Date) -> tuple[int, int, str, int]:
+    return (date.min_weight, date.max_weight, date.date, date.pk)
+
+
+class OrderedDatesField(serializers.ManyRelatedField):
+    def to_representation(self, iterable):
+        return super().to_representation(sorted(iterable, key=date_order))
 
 
 class RepositorySerializer(serializers.ModelSerializer):
@@ -69,6 +79,7 @@ class HistoricalItemSerializer(serializers.ModelSerializer):
     origins = HistoricalItemOriginSerializer(many=True, read_only=True)
     type = serializers.CharField(source="get_type_display", read_only=True)
     date_display = serializers.CharField(source="date.date", read_only=True)
+    probable_dates = OrderedDatesField(child_relation=serializers.StringRelatedField(), read_only=True)
 
     class Meta:
         model = HistoricalItem
@@ -77,6 +88,7 @@ class HistoricalItemSerializer(serializers.ModelSerializer):
             "format",
             "date",
             "date_display",
+            "probable_dates",
             "probable_text_date",
             "dating_notes",
             "catalogue_numbers",
