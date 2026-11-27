@@ -344,13 +344,49 @@ class ItemPartWorkspaceImageSerializer(serializers.ModelSerializer):
         return obj.image.name if obj.image else None
 
 
-class TextManagementSerializer(serializers.ModelSerializer):
+class ProbableDatesManagementSerializer(serializers.ModelSerializer):
+    probable_dates = OrderedDatesField(
+        child_relation=serializers.PrimaryKeyRelatedField(queryset=Date.objects.all()), required=False
+    )
+
+    def validate_probable_dates(self, value: list[Date]) -> list[Date]:
+        if len({date.pk for date in value}) != len(value):
+            raise serializers.ValidationError("A probable date can be listed only once.")
+        return value
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        record = self.instance
+        date = attrs.get("date", record.date if record else None)
+        probable_dates = attrs.get("probable_dates", record.probable_dates.all() if record else [])
+        if date is not None and date in probable_dates:
+            raise serializers.ValidationError({"probable_dates": "A probable date cannot be the attributed date."})
+        return attrs
+
+    def create(self, validated_data):
+        probable_dates = validated_data.pop("probable_dates", None)
+        with transaction.atomic():
+            record = super().create(validated_data)
+            if probable_dates is not None:
+                record.probable_dates.set(probable_dates)
+        return record
+
+    def update(self, instance, validated_data):
+        probable_dates = validated_data.pop("probable_dates", None)
+        with transaction.atomic():
+            record = super().update(instance, validated_data)
+            if probable_dates is not None:
+                record.probable_dates.set(probable_dates)
+        return record
+
+
+class TextManagementSerializer(ProbableDatesManagementSerializer):
     date_display = serializers.StringRelatedField(source="date", read_only=True)
     item_part_count = serializers.IntegerField(read_only=True, default=0)
 
     class Meta:
         model = Text
-        fields = ["id", "name", "date", "date_display", "item_part_count"]
+        fields = ["id", "name", "date", "date_display", "probable_dates", "dating_notes", "item_part_count"]
 
     def validate_name(self, value: str) -> str:
         name = value.strip()
@@ -366,6 +402,10 @@ class TextItemPartManagementSerializer(serializers.ModelSerializer):
     text_name = serializers.CharField(source="text.name", read_only=True)
     text_date = serializers.IntegerField(source="text.date_id", read_only=True)
     text_date_display = serializers.StringRelatedField(source="text.date", read_only=True)
+    text_probable_dates = OrderedDatesField(
+        source="text.probable_dates", child_relation=serializers.PrimaryKeyRelatedField(read_only=True), read_only=True
+    )
+    text_dating_notes = serializers.CharField(source="text.dating_notes", read_only=True)
     copy_date_display = serializers.StringRelatedField(source="copy_date", read_only=True)
 
     class Meta:
@@ -377,6 +417,8 @@ class TextItemPartManagementSerializer(serializers.ModelSerializer):
             "text_name",
             "text_date",
             "text_date_display",
+            "text_probable_dates",
+            "text_dating_notes",
             "copy_date",
             "copy_date_display",
             "locus",
@@ -455,11 +497,7 @@ class HistoricalItemDetailManagementSerializer(serializers.ModelSerializer):
         ]
 
 
-class HistoricalItemWriteManagementSerializer(serializers.ModelSerializer):
-    probable_dates = OrderedDatesField(
-        child_relation=serializers.PrimaryKeyRelatedField(queryset=Date.objects.all()), required=False
-    )
-
+class HistoricalItemWriteManagementSerializer(ProbableDatesManagementSerializer):
     class Meta:
         model = HistoricalItem
         fields = [
@@ -474,33 +512,3 @@ class HistoricalItemWriteManagementSerializer(serializers.ModelSerializer):
             "dating_notes",
         ]
         extra_kwargs = {"probable_text_date": {"write_only": True}, "dating_notes": {"write_only": True}}
-
-    def validate_probable_dates(self, value: list[Date]) -> list[Date]:
-        if len({date.pk for date in value}) != len(value):
-            raise serializers.ValidationError("A probable date can be listed only once.")
-        return value
-
-    def validate(self, attrs):
-        attrs = super().validate(attrs)
-        item = self.instance
-        date = attrs.get("date", item.date if item else None)
-        probable_dates = attrs.get("probable_dates", item.probable_dates.all() if item else [])
-        if date is not None and date in probable_dates:
-            raise serializers.ValidationError({"probable_dates": "A probable date cannot be the attributed date."})
-        return attrs
-
-    def create(self, validated_data):
-        probable_dates = validated_data.pop("probable_dates", None)
-        with transaction.atomic():
-            item = super().create(validated_data)
-            if probable_dates is not None:
-                item.probable_dates.set(probable_dates)
-        return item
-
-    def update(self, instance, validated_data):
-        probable_dates = validated_data.pop("probable_dates", None)
-        with transaction.atomic():
-            item = super().update(instance, validated_data)
-            if probable_dates is not None:
-                item.probable_dates.set(probable_dates)
-        return item

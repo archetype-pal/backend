@@ -43,7 +43,12 @@ class ItemPartViewSet(ActionSerializerMixin, ReadOnlyModelViewSet):
                 "historical_item__probable_dates",
                 "historical_item__origins__place",
                 "msdesc_areas",
-                Prefetch("text_links", queryset=TextItemPart.objects.select_related("text__date", "copy_date")),
+                Prefetch(
+                    "text_links",
+                    queryset=TextItemPart.objects.select_related("text__date", "copy_date").prefetch_related(
+                        "text__probable_dates"
+                    ),
+                ),
             )
         return queryset
 

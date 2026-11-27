@@ -166,14 +166,18 @@ class HistoricalItemDescriptionManagementViewSet(ManagementViewSet):
 
 
 class TextManagementViewSet(ManagementViewSet):
-    queryset = Text.objects.select_related("date").annotate(item_part_count=Count("item_part_links"))
+    queryset = (
+        Text.objects.select_related("date")
+        .prefetch_related("probable_dates")
+        .annotate(item_part_count=Count("item_part_links"))
+    )
     serializer_class = TextManagementSerializer
     search_fields = ["name"]
     ordering_fields = ["name"]
 
 
 class TextItemPartManagementViewSet(ManagementViewSet):
-    queryset = TextItemPart.objects.select_related("text__date", "copy_date")
+    queryset = TextItemPart.objects.select_related("text__date", "copy_date").prefetch_related("text__probable_dates")
     serializer_class = TextItemPartManagementSerializer
     filterset_fields = ["item_part", "text"]
 

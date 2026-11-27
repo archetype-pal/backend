@@ -27,7 +27,12 @@ def optimize_historical_item_management_queryset(
         parts = ItemPart.objects.select_related("current_item__repository").prefetch_related(
             Prefetch("images", queryset=ItemImage.objects.annotate(text_count=Count("texts")).prefetch_related("tags")),
             "msdesc_areas",
-            Prefetch("text_links", queryset=TextItemPart.objects.select_related("text__date", "copy_date")),
+            Prefetch(
+                "text_links",
+                queryset=TextItemPart.objects.select_related("text__date", "copy_date").prefetch_related(
+                    "text__probable_dates"
+                ),
+            ),
         )
         return queryset.select_related("date", "format").prefetch_related(
             "probable_dates",

@@ -2263,6 +2263,13 @@ components:
                   date:
                     type: string
                     nullable: true
+                  probable_dates:
+                    description: Labels of the text's probable dates, earliest first.
+                    type: array
+                    items:
+                      type: string
+                  dating_notes:
+                    type: string
     ItemPart:
       type: object
       properties:
@@ -2504,6 +2511,13 @@ components:
         date_display:
           type: string
           nullable: true
+        probable_dates:
+          description: Ids of the probable dates, earliest first. Each date once, and never the text's own date. Leave it out to keep the current list.
+          type: array
+          items:
+            type: integer
+        dating_notes:
+          type: string
         item_part_count:
           type: integer
     TextItemPartManagementItem:
@@ -2523,6 +2537,14 @@ components:
         text_date_display:
           type: string
           nullable: true
+        text_probable_dates:
+          description: Ids of the text's probable dates, earliest first. Read only. Change them on the text.
+          type: array
+          items:
+            type: integer
+        text_dating_notes:
+          description: The text's dating notes. Read only. Change them on the text.
+          type: string
         copy_date:
           type: integer
           nullable: true

@@ -106,10 +106,11 @@ class MsDescAreaSerializer(serializers.ModelSerializer):
 
 class TextSerializer(serializers.ModelSerializer):
     date = serializers.StringRelatedField()
+    probable_dates = OrderedDatesField(child_relation=serializers.StringRelatedField(), read_only=True)
 
     class Meta:
         model = Text
-        fields = ["id", "name", "date"]
+        fields = ["id", "name", "date", "probable_dates", "dating_notes"]
 
 
 class TextItemPartSerializer(serializers.ModelSerializer):
