@@ -1,7 +1,7 @@
 from django.db import transaction
 from rest_framework import serializers
 
-from apps.common.models import Place
+from apps.common.models import Date, Place
 from apps.manuscripts.models import (
     CatalogueNumber,
     CurrentItem,
@@ -20,6 +20,7 @@ from .public import (
     BibliographicSourceSerializer,
     ImageTextDetailSerializer,
     MsDescAreaSerializer,
+    OrderedDatesField,
     RepositorySerializer,
 )
 
@@ -381,6 +382,9 @@ class HistoricalItemDetailManagementSerializer(serializers.ModelSerializer):
     item_parts = ItemPartWorkspaceSerializer(source="itempart_set", many=True, read_only=True)
     date_display = serializers.StringRelatedField(source="date", read_only=True)
     format_display = serializers.StringRelatedField(source="format", read_only=True)
+    probable_dates = OrderedDatesField(
+        child_relation=serializers.PrimaryKeyRelatedField(read_only=True), read_only=True
+    )
 
     class Meta:
         model = HistoricalItem
@@ -393,6 +397,7 @@ class HistoricalItemDetailManagementSerializer(serializers.ModelSerializer):
             "hair_type",
             "date",
             "date_display",
+            "probable_dates",
             "probable_text_date",
             "dating_notes",
             "catalogue_numbers",
@@ -403,7 +408,51 @@ class HistoricalItemDetailManagementSerializer(serializers.ModelSerializer):
 
 
 class HistoricalItemWriteManagementSerializer(serializers.ModelSerializer):
+    probable_dates = OrderedDatesField(
+        child_relation=serializers.PrimaryKeyRelatedField(queryset=Date.objects.all()), required=False
+    )
+
     class Meta:
         model = HistoricalItem
-        fields = ["id", "type", "format", "language", "hair_type", "date", "probable_text_date", "dating_notes"]
+        fields = [
+            "id",
+            "type",
+            "format",
+            "language",
+            "hair_type",
+            "date",
+            "probable_dates",
+            "probable_text_date",
+            "dating_notes",
+        ]
         extra_kwargs = {"probable_text_date": {"write_only": True}, "dating_notes": {"write_only": True}}
+
+    def validate_probable_dates(self, value: list[Date]) -> list[Date]:
+        if len({date.pk for date in value}) != len(value):
+            raise serializers.ValidationError("A probable date can be listed only once.")
+        return value
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        item = self.instance
+        date = attrs.get("date", item.date if item else None)
+        probable_dates = attrs.get("probable_dates", item.probable_dates.all() if item else [])
+        if date is not None and date in probable_dates:
+            raise serializers.ValidationError({"probable_dates": "A probable date cannot be the attributed date."})
+        return attrs
+
+    def create(self, validated_data):
+        probable_dates = validated_data.pop("probable_dates", None)
+        with transaction.atomic():
+            item = super().create(validated_data)
+            if probable_dates is not None:
+                item.probable_dates.set(probable_dates)
+        return item
+
+    def update(self, instance, validated_data):
+        probable_dates = validated_data.pop("probable_dates", None)
+        with transaction.atomic():
+            item = super().update(instance, validated_data)
+            if probable_dates is not None:
+                item.probable_dates.set(probable_dates)
+        return item
