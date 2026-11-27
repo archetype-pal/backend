@@ -60,6 +60,7 @@ class Hand(models.Model):
         "common.Date", through="HandProbableDate", related_name="probable_for_hands", blank=True
     )
     dating_notes = models.TextField(blank=True, default="", db_default="")
+    internal_note = models.TextField(blank=True, default="", db_default="")
     place = models.ForeignKey("common.Place", on_delete=models.SET_NULL, null=True, blank=True, related_name="hands")
 
     item_part_images = models.ManyToManyField(

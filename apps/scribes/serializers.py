@@ -183,6 +183,7 @@ class HandManagementSerializer(ProbableDatesManagementSerializer):
             "date_display",
             "probable_dates",
             "dating_notes",
+            "internal_note",
             "place",
             "place_display",
             "descriptions",
