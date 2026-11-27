@@ -14,6 +14,8 @@ from .views.management import (
     ItemPartManagementViewSet,
     MsDescAreaManagementViewSet,
     RepositoryManagementViewSet,
+    TextItemPartManagementViewSet,
+    TextManagementViewSet,
     image_picker_content,
 )
 from .views.public import ImageTextViewSet, ImageViewSet, ItemPartViewSet
@@ -40,6 +42,12 @@ router.register(
     "management/origins",
     HistoricalItemOriginManagementViewSet,
     basename="management-origins",
+)
+router.register("management/texts", TextManagementViewSet, basename="management-texts")
+router.register(
+    "management/text-item-parts",
+    TextItemPartManagementViewSet,
+    basename="management-text-item-parts",
 )
 router.register(
     "management/msdesc-areas",

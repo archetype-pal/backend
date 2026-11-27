@@ -849,6 +849,252 @@ paths:
                 $ref: '#/components/schemas/HistoricalItemOriginManagementItem'
       tags:
         - manuscripts-management
+  /api/v1/manuscripts/management/texts/:
+    get:
+      operationId: management-texts-list
+      parameters:
+        - name: search
+          in: query
+          description: Part of the text's name.
+          required: false
+          schema:
+            type: string
+        - name: ordering
+          in: query
+          description: Comma separated fields, prefix `-` for descending, using `name`. Ties are broken by id.
+          required: false
+          schema:
+            type: string
+      security:
+        - api_key: []
+      responses:
+        200:
+          description: List texts for management, by name.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TextManagementItem'
+      tags:
+        - manuscripts-management
+    post:
+      operationId: management-texts-create
+      security:
+        - api_key: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TextManagementItem'
+      responses:
+        201:
+          description: Created text.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TextManagementItem'
+        400:
+          description: Another text has this name, ignoring case.
+      tags:
+        - manuscripts-management
+  /api/v1/manuscripts/management/texts/{id}/:
+    delete:
+      operationId: management-texts-delete
+      security:
+        - api_key: []
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        204:
+          description: Text deleted.
+        409:
+          description: The text is still in an item part.
+      tags:
+        - manuscripts-management
+    get:
+      operationId: management-texts-retrieve
+      security:
+        - api_key: []
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        200:
+          description: One text.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TextManagementItem'
+      tags:
+        - manuscripts-management
+    patch:
+      operationId: management-texts-update
+      security:
+        - api_key: []
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TextManagementItem'
+      responses:
+        200:
+          description: Updated text.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TextManagementItem'
+        400:
+          description: Another text has this name, ignoring case.
+      tags:
+        - manuscripts-management
+    put:
+      operationId: management-texts-replace
+      security:
+        - api_key: []
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TextManagementItem'
+      responses:
+        200:
+          description: Replaced text.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TextManagementItem'
+        400:
+          description: Another text has this name, ignoring case.
+      tags:
+        - manuscripts-management
+  /api/v1/manuscripts/management/text-item-parts/:
+    get:
+      operationId: management-text-item-parts-list
+      parameters:
+        - name: item_part
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: text
+          in: query
+          required: false
+          schema:
+            type: integer
+      security:
+        - api_key: []
+      responses:
+        200:
+          description: List the texts in item parts for management.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TextItemPartManagementItem'
+      tags:
+        - manuscripts-management
+    post:
+      operationId: management-text-item-parts-create
+      security:
+        - api_key: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TextItemPartManagementItem'
+      responses:
+        201:
+          description: Created link between a text and an item part.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TextItemPartManagementItem'
+        400:
+          description: The text is already in this item part.
+      tags:
+        - manuscripts-management
+  /api/v1/manuscripts/management/text-item-parts/{id}/:
+    delete:
+      operationId: management-text-item-parts-delete
+      security:
+        - api_key: []
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        204:
+          description: Link deleted.
+      tags:
+        - manuscripts-management
+    get:
+      operationId: management-text-item-parts-retrieve
+      security:
+        - api_key: []
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        200:
+          description: One link.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TextItemPartManagementItem'
+      tags:
+        - manuscripts-management
+    patch:
+      operationId: management-text-item-parts-update
+      security:
+        - api_key: []
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TextItemPartManagementItem'
+      responses:
+        200:
+          description: Updated link.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TextItemPartManagementItem'
+        400:
+          description: The text is already in this item part, or the link would move to another item part.
+      tags:
+        - manuscripts-management
+    put:
+      operationId: management-text-item-parts-replace
+      security:
+        - api_key: []
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TextItemPartManagementItem'
+      responses:
+        200:
+          description: Replaced link.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TextItemPartManagementItem'
+        400:
+          description: The text is already in this item part, or the link would move to another item part.
+      tags:
+        - manuscripts-management
   /api/v1/manuscripts/management/current-items/{id}/:
     delete:
       operationId: management-current-items-delete
@@ -1994,6 +2240,29 @@ components:
                 enum: [msIdentifier, msContents, physDesc, history]
               content:
                 type: string
+        texts:
+          description: The texts in this part, in the order they were added.
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+              locus:
+                type: string
+              copy_date:
+                type: string
+                nullable: true
+              text:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  name:
+                    type: string
+                  date:
+                    type: string
+                    nullable: true
     ItemPart:
       type: object
       properties:
@@ -2222,6 +2491,46 @@ components:
           type: string
         image_count:
           type: integer
+    TextManagementItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        date:
+          type: integer
+          nullable: true
+        date_display:
+          type: string
+          nullable: true
+        item_part_count:
+          type: integer
+    TextItemPartManagementItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        item_part:
+          type: integer
+        text:
+          type: integer
+        text_name:
+          type: string
+        text_date:
+          type: integer
+          nullable: true
+        text_date_display:
+          type: string
+          nullable: true
+        copy_date:
+          type: integer
+          nullable: true
+        copy_date_display:
+          type: string
+          nullable: true
+        locus:
+          type: string
     HistoricalItemManagementListItem:
       type: object
       properties:
@@ -2340,6 +2649,10 @@ components:
                 type: array
                 items:
                   $ref: '#/components/schemas/MsDescAreaManagementItem'
+              texts:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TextItemPartManagementItem'
     HistoricalItemManagementWrite:
       type: object
       properties:

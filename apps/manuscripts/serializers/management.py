@@ -12,6 +12,8 @@ from apps.manuscripts.models import (
     ItemImage,
     ItemPart,
     StatusTransition,
+    Text,
+    TextItemPart,
 )
 from apps.manuscripts.services.iiif import get_image_identifier
 from apps.manuscripts.services.images import hand_attribution_error, normalized_tag_names
@@ -342,6 +344,50 @@ class ItemPartWorkspaceImageSerializer(serializers.ModelSerializer):
         return obj.image.name if obj.image else None
 
 
+class TextManagementSerializer(serializers.ModelSerializer):
+    date_display = serializers.StringRelatedField(source="date", read_only=True)
+    item_part_count = serializers.IntegerField(read_only=True, default=0)
+
+    class Meta:
+        model = Text
+        fields = ["id", "name", "date", "date_display", "item_part_count"]
+
+    def validate_name(self, value: str) -> str:
+        name = value.strip()
+        duplicates = Text.objects.filter(name__iexact=name)
+        if self.instance is not None:
+            duplicates = duplicates.exclude(pk=self.instance.pk)
+        if duplicates.exists():
+            raise serializers.ValidationError("A text with this name already exists.")
+        return name
+
+
+class TextItemPartManagementSerializer(serializers.ModelSerializer):
+    text_name = serializers.CharField(source="text.name", read_only=True)
+    text_date = serializers.IntegerField(source="text.date_id", read_only=True)
+    text_date_display = serializers.StringRelatedField(source="text.date", read_only=True)
+    copy_date_display = serializers.StringRelatedField(source="copy_date", read_only=True)
+
+    class Meta:
+        model = TextItemPart
+        fields = [
+            "id",
+            "item_part",
+            "text",
+            "text_name",
+            "text_date",
+            "text_date_display",
+            "copy_date",
+            "copy_date_display",
+            "locus",
+        ]
+
+    def validate_item_part(self, value):
+        if self.instance is not None and value.pk != self.instance.item_part_id:
+            raise serializers.ValidationError("A text cannot be moved to another item part.")
+        return value
+
+
 class ItemPartWorkspaceSerializer(serializers.ModelSerializer):
     """A part with its images and msDesc areas, nested in the historical-item detail payload.
 
@@ -356,6 +402,7 @@ class ItemPartWorkspaceSerializer(serializers.ModelSerializer):
     shelfmark = serializers.CharField(source="current_item.shelfmark", read_only=True, allow_null=True)
     images = ItemPartWorkspaceImageSerializer(many=True, read_only=True)
     msdesc_areas = MsDescAreaManagementSerializer(many=True, read_only=True)
+    texts = TextItemPartManagementSerializer(source="text_links", many=True, read_only=True)
 
     class Meta:
         model = ItemPart
@@ -371,6 +418,7 @@ class ItemPartWorkspaceSerializer(serializers.ModelSerializer):
             "shelfmark",
             "images",
             "msdesc_areas",
+            "texts",
         ]
 
 
