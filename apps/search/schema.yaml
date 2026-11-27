@@ -249,14 +249,18 @@ components:
     MinDate:
       name: min_date
       in: query
-      description: Start of the date window (a year, e.g. 1200). Ignored on indexes without `date_min`.
+      description: >-
+        Start of the date window (a year, e.g. 1200). A record is kept when its years overlap the
+        window, so its `date_max` is this year or later. Ignored on indexes without `date_max`.
       required: false
       schema:
         type: integer
     MaxDate:
       name: max_date
       in: query
-      description: End of the date window (a year, e.g. 1300). Ignored on indexes without `date_max`.
+      description: >-
+        End of the date window (a year, e.g. 1300). A record is kept when its years overlap the
+        window, so its `date_min` is this year or earlier. Ignored on indexes without `date_min`.
       required: false
       schema:
         type: integer

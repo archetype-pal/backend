@@ -43,8 +43,8 @@ def sanitize_filter_spec(spec: FilterSpec, index_type: IndexType) -> FilterSpec:
         facets=keep(spec.facets),
         not_equal=keep(spec.not_equal),
         range_=keep(spec.range_),
-        min_date=spec.min_date if has_date_min else None,
-        max_date=spec.max_date if has_date_max else None,
+        min_date=spec.min_date if has_date_max else None,
+        max_date=spec.max_date if has_date_min else None,
         at_most_or_least=spec.at_most_or_least if has_date_max else None,
         date_diff=spec.date_diff if has_date_max else None,
         date_windows={
