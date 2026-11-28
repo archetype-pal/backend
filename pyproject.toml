@@ -22,7 +22,7 @@ dependencies = [
     "psycopg[binary,pool]>=3.3.9",
     "uvicorn[standard]>=0.54.0",
     "pillow>=13.0.0",
-    "pyyaml>=6.0.3",
+    "pyyaml>=6.0.4",
     "whitenoise>=6.12.0",
     "python-json-logger>=4.2.0",
     # Security floors for transitive dependencies; project code imports none of them.
@@ -35,13 +35,13 @@ dependencies = [
 dev = [
     "coverage[toml]>=7.17.3",
     "factory-boy>=3.3.3",
-    "ipython>=9.18.1",
+    "ipython>=9.19.1",
     "mypy>=2.4.1",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
     "pytest-django>=4.14.0",
     "pytest-xdist>=3.8.0",
-    "ruff>=0.17.5",
+    "ruff>=0.17.6",
 ]
 
 [tool.ruff]
