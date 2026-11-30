@@ -179,3 +179,14 @@ def test_scribe_list_query_count_does_not_grow_with_shown_probable_dates(api_cli
             cast(Scribe, ScribeFactory()).probable_dates.add(*DateFactory.create_batch(2))
 
     assert_query_count_constant(api_client, "/api/v1/scribes/", add_scribes)
+
+
+def test_the_internal_note_never_reaches_the_public_hand_api(api_client):
+    update_site_features({"features": {"handScribeDating": True}})
+    hand = HandFactory(internal_note="Staff only remark.")
+
+    for url in (f"/api/v1/hands/{hand.id}/", f"/api/v1/hands/?scribe={hand.scribe_id}"):
+        response = api_client.get(url)
+        assert response.status_code == 200
+        assert b"internal_note" not in response.content
+        assert b"Staff only remark." not in response.content

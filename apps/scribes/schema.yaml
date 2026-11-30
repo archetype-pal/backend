@@ -713,6 +713,9 @@ components:
             and never the hand's date. Left out on a write, the list is unchanged.
         dating_notes:
           type: string
+        internal_note:
+          type: string
+          description: For staff only. Never in the public API or the search index.
         place:
           type: integer
           nullable: true
