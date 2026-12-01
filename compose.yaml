@@ -7,7 +7,7 @@
 name: archetype-dev
 services:
   meilisearch:
-    image: getmeili/meilisearch:v1.55.1
+    image: getmeili/meilisearch:v1.58.0
     environment:
       - MEILI_ENV=${MEILI_ENV}
       # Migrate the on-disk index format in place when the image is bumped to a
@@ -102,7 +102,7 @@ services:
         condition: service_healthy
 
   image_server:
-    image: daschswiss/sipi:v10.0.0  # keep in lockstep with infrastructure/compose.yaml (docs/sipi.md there)
+    image: daschswiss/sipi:v10.2.0  # keep in lockstep with infrastructure/compose.yaml (docs/sipi.md there)
     restart: "on-failure:3"
     ports:
       # Host port 8182, not 1024 — resident software routinely squats 1024
@@ -125,7 +125,7 @@ services:
   redis:
     # Pinned exactly rather than to the floating `8-alpine` tag, which has
     # already walked 8.0 -> 8.8 in place and makes builds non-reproducible.
-    image: redis:8.10.3-alpine
+    image: redis:8.12.0-alpine
     ports:
       - "6379:6379"
     healthcheck:
