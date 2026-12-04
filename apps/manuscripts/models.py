@@ -101,6 +101,8 @@ class HistoricalItem(models.Model):
 
 
 class HistoricalItemDateAssessment(models.Model):
+    # Unused: the dating now lives on HistoricalItem. Kept one release so migration
+    # 0037 can reverse into it; drop it in the next release.
     historical_item = models.ForeignKey(
         HistoricalItem,
         verbose_name=HistoricalItem._meta.verbose_name,
