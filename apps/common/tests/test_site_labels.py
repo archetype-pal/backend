@@ -6,8 +6,8 @@ from apps.common.models import EditEvent, SiteLabel
 
 URL = "/api/v1/site-labels/"
 
-# The seed migration (0008_sitelabel_per_key) pre-populates all 22 keys, so
-# every test starts from that baseline rather than an empty table.
+# The seed migrations pre-populate every key except fieldItemDate, so every
+# test starts from that baseline rather than an empty table.
 SEEDED_KEYS = set(SiteLabel.Key.values) - {SiteLabel.Key.FIELD_ITEM_DATE}
 SEEDED_KEY_COUNT = len(SEEDED_KEYS)
 
