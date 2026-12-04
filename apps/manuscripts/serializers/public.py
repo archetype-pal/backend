@@ -15,6 +15,8 @@ from apps.manuscripts.models import (
     ItemPart,
     MsDescArea,
     Repository,
+    Text,
+    TextItemPart,
 )
 
 
@@ -102,14 +104,33 @@ class MsDescAreaSerializer(serializers.ModelSerializer):
         fields = ["area", "content"]
 
 
+class TextSerializer(serializers.ModelSerializer):
+    date = serializers.StringRelatedField()
+    probable_dates = OrderedDatesField(child_relation=serializers.StringRelatedField(), read_only=True)
+
+    class Meta:
+        model = Text
+        fields = ["id", "name", "date", "probable_dates", "dating_notes"]
+
+
+class TextItemPartSerializer(serializers.ModelSerializer):
+    copy_date = serializers.StringRelatedField()
+    text = TextSerializer()
+
+    class Meta:
+        model = TextItemPart
+        fields = ["id", "locus", "copy_date", "text"]
+
+
 class ItemPartDetailSerializer(serializers.ModelSerializer):
     current_item = CurrentItemSerializer()
     historical_item = HistoricalItemSerializer()
     msdesc_areas = serializers.SerializerMethodField()
+    texts = TextItemPartSerializer(source="text_links", many=True, read_only=True)
 
     class Meta:
         model = ItemPart
-        fields = ["id", "current_item", "historical_item", "display_label", "msdesc_areas"]
+        fields = ["id", "current_item", "historical_item", "display_label", "msdesc_areas", "texts"]
 
     def get_msdesc_areas(self, obj) -> list[dict]:
         # Publication gate: the public API never

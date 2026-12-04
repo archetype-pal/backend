@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.db.models.functions import Lower
 import django_tagulous.models
 from djiiif import IIIFField
 
@@ -209,6 +210,53 @@ class ItemPart(models.Model):
 
     def __str__(self) -> str:
         return self.display_label()
+
+
+class Text(models.Model):
+    name = models.CharField(max_length=200)
+    date = models.ForeignKey("common.Date", on_delete=models.PROTECT, null=True, blank=True, related_name="text_dates")
+    probable_dates = models.ManyToManyField(
+        "common.Date", through="TextProbableDate", related_name="probable_for_texts", blank=True
+    )
+    dating_notes = models.TextField(blank=True, default="", db_default="")
+
+    class Meta:
+        ordering = ["name"]
+        verbose_name = "text"
+        constraints = [models.UniqueConstraint(Lower("name"), name="manuscripts_text_name_ci_unique")]
+
+    def __str__(self) -> str:
+        return str(self.name)
+
+
+class TextProbableDate(models.Model):
+    text = models.ForeignKey(Text, related_name="probable_date_links", on_delete=models.CASCADE)
+    date = models.ForeignKey("common.Date", related_name="+", on_delete=models.PROTECT)
+
+    class Meta:
+        verbose_name = "text probable date"
+        constraints = [models.UniqueConstraint(fields=["text", "date"], name="text_probable_date_unique")]
+
+    def __str__(self) -> str:
+        return f"{self.text} - {self.date}"
+
+
+class TextItemPart(models.Model):
+    text = models.ForeignKey(Text, on_delete=models.PROTECT, related_name="item_part_links")
+    item_part = models.ForeignKey(ItemPart, on_delete=models.CASCADE, related_name="text_links")
+    copy_date = models.ForeignKey(
+        "common.Date", on_delete=models.PROTECT, null=True, blank=True, related_name="text_copy_dates"
+    )
+    locus = models.CharField(max_length=60, blank=True, default="", db_default="")
+
+    class Meta:
+        ordering = ["item_part", "id"]
+        verbose_name = "text in an item part"
+        verbose_name_plural = "texts in item parts"
+        constraints = [models.UniqueConstraint(fields=["item_part", "text"], name="manuscripts_textitempart_unique")]
+
+    def __str__(self) -> str:
+        return f"{self.text} {self.locus}".strip()
 
 
 class CatalogueNumber(models.Model):
