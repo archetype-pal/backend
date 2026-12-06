@@ -29,7 +29,7 @@ class Repository(models.Model):
         "common.Place", on_delete=models.SET_NULL, null=True, blank=True, related_name="repositories"
     )
     url = models.URLField(null=True, blank=True)
-    type = models.CharField(max_length=30, choices=_choices(settings.REPOSITORY_TYPES), null=True)
+    type = models.CharField(max_length=30, choices=[(c, c) for c in settings.REPOSITORY_TYPES], null=True)
 
     def __str__(self):
         return self.label
@@ -67,7 +67,7 @@ class CurrentItem(models.Model):
 class HistoricalItem(models.Model):
     type = models.CharField(
         max_length=20,
-        choices=_choices(settings.HISTORICAL_ITEM_TYPES),
+        choices=[(c, c) for c in settings.HISTORICAL_ITEM_TYPES],
     )
     format = models.ForeignKey(ItemFormat, null=True, blank=True, on_delete=models.SET_NULL)
     language = models.CharField(max_length=100, null=True, blank=True)

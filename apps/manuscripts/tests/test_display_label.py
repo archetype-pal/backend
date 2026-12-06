@@ -23,7 +23,7 @@ def _shelved(locus):
 
 
 def _catalogued(*numbers):
-    part = ItemPartFactory(current_item=None, historical_item=HistoricalItemFactory(type="charter"))
+    part = ItemPartFactory(current_item=None, historical_item=HistoricalItemFactory(type="Charter"))
     for number in numbers:
         CatalogueNumberFactory(
             historical_item=part.historical_item, catalogue=BibliographicSourceFactory(label="RRS"), number=number
