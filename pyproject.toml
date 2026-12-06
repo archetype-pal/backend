@@ -28,7 +28,7 @@ dependencies = [
     # Security floors for transitive dependencies; project code imports none of them.
     "idna>=3.20",
     "pyjwt>=2.15.1",
-    "cryptography>=50.0.2",
+    "cryptography>=51.0.0",
 ]
 
 [dependency-groups]
