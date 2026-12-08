@@ -570,6 +570,16 @@ components:
         period:
           type: string
           nullable: true
+        probable_dates:
+          type: array
+          items:
+            type: string
+          description: >-
+            Labels of the scribe's probable dates, ordered by their years, then label. Present only
+            while the site feature `features.handScribeDating` is on.
+        dating_notes:
+          type: string
+          description: Present only while the site feature `features.handScribeDating` is on.
         scriptorium:
           type: string
         idiographs:
@@ -612,6 +622,16 @@ components:
         date:
           type: string
           nullable: true
+        probable_dates:
+          type: array
+          items:
+            type: string
+          description: >-
+            Labels of the hand's probable dates, ordered by their years, then label. Present only
+            while the site feature `features.handScribeDating` is on.
+        dating_notes:
+          type: string
+          description: Present only while the site feature `features.handScribeDating` is on.
         place:
           type: string
           nullable: true
@@ -635,6 +655,15 @@ components:
         period_display:
           type: string
           nullable: true
+        probable_dates:
+          type: array
+          items:
+            type: integer
+          description: >-
+            Ids of the scribe's probable dates, ordered by their years, then label. Each date once,
+            and never the period. Left out on a write, the list is unchanged.
+        dating_notes:
+          type: string
         scriptorium:
           type: integer
           nullable: true
@@ -675,6 +704,15 @@ components:
         date_display:
           type: string
           nullable: true
+        probable_dates:
+          type: array
+          items:
+            type: integer
+          description: >-
+            Ids of the hand's probable dates, ordered by their years, then label. Each date once,
+            and never the hand's date. Left out on a write, the list is unchanged.
+        dating_notes:
+          type: string
         place:
           type: integer
           nullable: true

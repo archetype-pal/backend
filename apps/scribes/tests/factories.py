@@ -1,5 +1,7 @@
 import factory
 
+from apps.common.tests.factories import DateFactory
+
 
 class ScriptFactory(factory.django.DjangoModelFactory):
     class Meta:
@@ -35,3 +37,10 @@ class HandDescriptionFactory(factory.django.DjangoModelFactory):
 
     hand = factory.SubFactory(HandFactory)
     content = factory.Faker("text")
+
+
+def dates_with_labels_out_of_year_order():
+    return [
+        DateFactory(date=label, min_weight=low, max_weight=high)
+        for label, low, high in [("s. xi", 1000, 1099), ("s. xi ex.", 1070, 1099), ("1150 x 1160", 1150, 1160)]
+    ]

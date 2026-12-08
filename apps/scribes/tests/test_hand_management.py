@@ -1,11 +1,21 @@
 """Management (backoffice) CRUD for Hand — archetype-pal/frontend#124."""
 
+from typing import cast
+
 import pytest
 
-from apps.common.tests.factories import PlaceFactory
+from apps.common.models import Date
+from apps.common.tests.factories import DateFactory, PlaceFactory
 from apps.common.tests.query_counts import assert_query_count_constant
 from apps.manuscripts.tests.factories import BibliographicSourceFactory, ItemPartFactory, catalogued_item_part
-from apps.scribes.tests.factories import HandDescriptionFactory, HandFactory, ScribeFactory, ScriptFactory
+from apps.scribes.models import Hand, HandProbableDate
+from apps.scribes.tests.factories import (
+    HandDescriptionFactory,
+    HandFactory,
+    ScribeFactory,
+    ScriptFactory,
+    dates_with_labels_out_of_year_order,
+)
 
 
 @pytest.mark.django_db
@@ -157,3 +167,92 @@ class TestHandManagementViewSet:
 
         assert response.status_code == 200
         assert [row["name"] for row in response.json()["results"]] == ["B hand", "A hand", "C hand"]
+
+    def test_probable_dates_and_dating_notes_are_saved_and_listed_by_their_years(self, management_client):
+        early, middle, late = dates_with_labels_out_of_year_order()
+
+        response = management_client.post(
+            self._url(),
+            data={
+                "name": "Dated hand",
+                "scribe": ScribeFactory().pk,
+                "item_part": ItemPartFactory().pk,
+                "probable_dates": [late.pk, early.pk, middle.pk],
+                "dating_notes": "Late eleventh century on the letter forms.",
+            },
+            format="json",
+        )
+
+        assert response.status_code == 201, response.json()
+        assert response.json()["probable_dates"] == [early.pk, middle.pk, late.pk]
+        detail = management_client.get(self._url(response.json()["id"])).json()
+        assert (detail["probable_dates"], detail["dating_notes"]) == (
+            [early.pk, middle.pk, late.pk],
+            "Late eleventh century on the letter forms.",
+        )
+
+    def test_a_write_without_probable_dates_keeps_them_and_an_empty_list_clears_them(self, management_client):
+        hand = HandFactory()
+        kept = DateFactory()
+        hand.probable_dates.add(kept)
+
+        renamed = management_client.patch(self._url(hand.pk), data={"name": "Renamed"}, format="json")
+        assert renamed.status_code == 200, renamed.json()
+        assert renamed.json()["probable_dates"] == [kept.pk]
+
+        cleared = management_client.patch(self._url(hand.pk), data={"probable_dates": []}, format="json")
+        assert cleared.status_code == 200, cleared.json()
+        assert not hand.probable_dates.exists()
+
+    def test_a_probable_date_is_listed_once_and_never_as_the_hand_date(self, management_client):
+        hand = HandFactory()
+        other = DateFactory()
+        attributed_date_id = hand.date_id
+
+        twice = management_client.patch(
+            self._url(hand.pk), data={"probable_dates": [other.pk, other.pk]}, format="json"
+        )
+        assert twice.status_code == 400
+        assert twice.json() == {"probable_dates": ["A probable date can be listed only once."]}
+
+        as_date = management_client.patch(
+            self._url(hand.pk), data={"probable_dates": [attributed_date_id]}, format="json"
+        )
+        assert as_date.status_code == 400
+        assert as_date.json() == {"probable_dates": ["A probable date cannot be the attributed date."]}
+
+        hand.probable_dates.add(other)
+        onto_probable = management_client.patch(self._url(hand.pk), data={"date": other.pk}, format="json")
+        assert onto_probable.status_code == 400
+        assert onto_probable.json() == {"probable_dates": ["A probable date cannot be the attributed date."]}
+        hand.refresh_from_db()
+        assert (hand.date_id, list(hand.probable_dates.all())) == (attributed_date_id, [other])
+
+    def test_a_date_that_is_still_a_probable_date_cannot_be_deleted(self, management_client):
+        date = DateFactory()
+        for hand in HandFactory.create_batch(2):
+            hand.probable_dates.add(date)
+
+        response = management_client.delete(f"/api/v1/management/common/dates/{date.pk}/")
+
+        assert response.status_code == 409
+        assert response.json()["detail"] == "Cannot delete: still referenced by 2 hand probable dates."
+        assert Date.objects.filter(pk=date.pk).exists()
+
+    def test_deleting_a_hand_drops_its_probable_date_links_and_keeps_the_dates(self, management_client):
+        hand = HandFactory()
+        date = DateFactory()
+        hand.probable_dates.add(date)
+
+        response = management_client.delete(self._url(hand.pk))
+
+        assert response.status_code == 204
+        assert not HandProbableDate.objects.filter(date=date).exists()
+        assert Date.objects.filter(pk=date.pk).exists()
+
+    def test_list_query_count_does_not_grow_with_probable_dates(self, management_client):
+        def add_hands(n: int) -> None:
+            for _ in range(n):
+                cast(Hand, HandFactory()).probable_dates.add(*DateFactory.create_batch(2))
+
+        assert_query_count_constant(management_client, self._url(), add_hands)
