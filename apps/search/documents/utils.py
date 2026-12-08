@@ -71,7 +71,7 @@ def manuscript_context(item_part) -> dict:
         "repository_city": get_attr(item_part, "current_item__repository__place__name"),
         "shelfmark": shelfmark,
         "shelfmark_sort": natural_sort_key(shelfmark),
-        "type": get_attr(historical_item, "type"),
+        "type": historical_item.get_type_display() if historical_item else None,
         **date_fields(getattr(historical_item, "date", None)),
     }
 

@@ -288,6 +288,7 @@ class HistoricalItemListManagementSerializer(serializers.ModelSerializer):
     (`optimize_historical_item_management_queryset`), so what is shown is what is sorted."""
 
     catalogue_numbers_display = serializers.CharField(source="get_catalogue_numbers_display", read_only=True)
+    type_display = serializers.CharField(source="get_type_display", read_only=True)
     date_display = serializers.StringRelatedField(source="date", read_only=True)
     format_display = serializers.StringRelatedField(source="format", read_only=True)
     part_count = serializers.IntegerField(read_only=True)
@@ -301,6 +302,7 @@ class HistoricalItemListManagementSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "type",
+            "type_display",
             "format",
             "format_display",
             "language",
