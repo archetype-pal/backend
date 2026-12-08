@@ -73,6 +73,21 @@ class TestSearchListAPI:
         assert response.data["limit"] == 5
         assert response.data["offset"] == 0
 
+    def test_graphs_sort_by_their_hands_date(self, api_client, meilisearch_indexes):
+        _seed_documents(
+            IndexType.GRAPHS,
+            [{"id": 900101, "hand_date_min": 1190}, {"id": 900102, "hand_date_min": 1110}],
+        )
+
+        response = api_client.get(
+            "/api/v1/search/graphs/",
+            {"ordering": "hand_date_min", "hand_date_min__min": 1110, "hand_date_min__max": 1190},
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        ids = [hit["id"] for hit in response.data["results"] if hit["id"] in {900101, 900102}]
+        assert ids == [900102, 900101]
+
     def test_list_accepts_selected_facets(self, api_client, meilisearch_indexes):
         response = api_client.get(
             "/api/v1/search/item-parts/",
@@ -104,8 +119,12 @@ class TestSearchListAPI:
 
     def test_list_date_range_is_accepted_on_every_index_type(self, api_client, meilisearch_indexes):
         # Indexes without date fields ignore the range rather than erroring.
+        second_date = {"hands": "manuscript_date", "graphs": "hand_date"}
         for segment in ["item-parts", "item-images", "scribes", "hands", "graphs"]:
-            response = api_client.get(f"/api/v1/search/{segment}/", {"min_date": 1100, "max_date": 1200})
+            params = {"min_date": 1100, "max_date": 1200}
+            if field := second_date.get(segment):
+                params |= {f"{field}__min_date": 1100, f"{field}__max_date": 1200}
+            response = api_client.get(f"/api/v1/search/{segment}/", params)
             assert response.status_code == status.HTTP_200_OK, f"Failed for {segment}"
 
 
