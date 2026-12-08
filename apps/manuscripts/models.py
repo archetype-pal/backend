@@ -86,6 +86,9 @@ class HistoricalItem(models.Model):
     date = models.ForeignKey("common.Date", on_delete=models.SET_NULL, null=True, blank=True)
     probable_text_date = models.CharField(max_length=100, blank=True, default="", db_default="")
     dating_notes = models.TextField(blank=True, default="", db_default="")
+    probable_dates = models.ManyToManyField(
+        "common.Date", through="HistoricalItemProbableDate", related_name="probable_for_historical_items", blank=True
+    )
 
     class Meta:
         verbose_name = "Historical Item"
@@ -137,6 +140,20 @@ class HistoricalItemDateAssessment(models.Model):
     def save(self, *args, **kwargs):
         self.clean()
         return super().save(*args, **kwargs)
+
+    def __str__(self) -> str:
+        return f"{self.historical_item} - {self.date}"
+
+
+class HistoricalItemProbableDate(models.Model):
+    historical_item = models.ForeignKey(HistoricalItem, related_name="probable_date_links", on_delete=models.CASCADE)
+    date = models.ForeignKey("common.Date", related_name="+", on_delete=models.PROTECT)
+
+    class Meta:
+        verbose_name = "item probable date"
+        constraints = [
+            models.UniqueConstraint(fields=["historical_item", "date"], name="historical_item_probable_date_unique"),
+        ]
 
     def __str__(self) -> str:
         return f"{self.historical_item} - {self.date}"

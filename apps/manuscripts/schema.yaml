@@ -118,7 +118,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HistoricalItemManagementListItem'
+                $ref: '#/components/schemas/HistoricalItemManagementWrite'
       tags:
         - manuscripts-management
   /api/v1/manuscripts/management/historical-items/{id}/:
@@ -159,14 +159,14 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/HistoricalItemManagementListItem'
+              $ref: '#/components/schemas/HistoricalItemManagementWrite'
       responses:
         200:
           description: Updated historical item row.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HistoricalItemManagementListItem'
+                $ref: '#/components/schemas/HistoricalItemManagementWrite'
       tags:
         - manuscripts-management
     put:
@@ -180,14 +180,14 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/HistoricalItemManagementListItem'
+              $ref: '#/components/schemas/HistoricalItemManagementWrite'
       responses:
         200:
           description: Replaced historical item row.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/HistoricalItemManagementListItem'
+                $ref: '#/components/schemas/HistoricalItemManagementWrite'
       tags:
         - manuscripts-management
   /api/v1/manuscripts/management/item-parts/:
@@ -1937,6 +1937,11 @@ components:
             date_display:
               type: string
               nullable: true
+            probable_dates:
+              description: Labels of the probable dates, earliest first.
+              type: array
+              items:
+                type: string
             probable_text_date:
               type: string
             dating_notes:
@@ -2261,6 +2266,11 @@ components:
         date_display:
           type: string
           nullable: true
+        probable_dates:
+          description: Ids of the probable dates, earliest first.
+          type: array
+          items:
+            type: integer
         probable_text_date:
           type: string
         dating_notes:
@@ -2333,6 +2343,9 @@ components:
     HistoricalItemManagementWrite:
       type: object
       properties:
+        id:
+          type: integer
+          readOnly: true
         type:
           type: string
         format:
@@ -2340,16 +2353,25 @@ components:
           nullable: true
         language:
           type: string
+          nullable: true
         hair_type:
           type: string
+          nullable: true
         date:
           type: integer
           nullable: true
+        probable_dates:
+          description: Ids of the probable dates. Each date once, and never the item's own date. Leave it out to keep the current list.
+          type: array
+          items:
+            type: integer
         probable_text_date:
           type: string
+          writeOnly: true
         dating_notes:
           type: string
-  
+          writeOnly: true
+
 tags:
   - name: manuscripts
   - name: manuscripts-management
