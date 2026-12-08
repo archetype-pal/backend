@@ -34,7 +34,7 @@ class RepositoryFactory(factory.django.DjangoModelFactory):
     label = factory.Faker("word")
     place = factory.SubFactory("apps.common.tests.factories.PlaceFactory")
     url = factory.Faker("url")
-    type = settings.REPOSITORY_TYPES[0]
+    type = settings.REPOSITORY_TYPES[0].lower()
 
 
 class CurrentItemFactory(factory.django.DjangoModelFactory):
@@ -50,7 +50,7 @@ class HistoricalItemFactory(factory.django.DjangoModelFactory):
     class Meta:
         model = HistoricalItem
 
-    type = settings.HISTORICAL_ITEM_TYPES[0]
+    type = settings.HISTORICAL_ITEM_TYPES[0].lower()
     format = factory.SubFactory(ItemFormatFactory)
     language = factory.Faker("language_code")
     hair_type = settings.HISTORICAL_ITEM_HAIR_TYPES[0]

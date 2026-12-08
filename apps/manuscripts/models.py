@@ -22,6 +22,11 @@ def _choices(labels: list[str]) -> list[tuple[str, str]]:
     return [(label.lower(), label) for label in labels]
 
 
+def _type_choices(labels: list[str]) -> list[tuple[str, str]]:
+    """`(value, label)` pairs for a type vocabulary: stored lower-cased, shown with its first letter capitalised."""
+    return [(label.lower(), label[:1].upper() + label[1:].lower()) for label in labels]
+
+
 class Repository(models.Model):
     name = models.CharField(max_length=100)
     label = models.CharField(max_length=30)
@@ -29,7 +34,7 @@ class Repository(models.Model):
         "common.Place", on_delete=models.SET_NULL, null=True, blank=True, related_name="repositories"
     )
     url = models.URLField(null=True, blank=True)
-    type = models.CharField(max_length=30, choices=_choices(settings.REPOSITORY_TYPES), null=True)
+    type = models.CharField(max_length=30, choices=_type_choices(settings.REPOSITORY_TYPES), null=True)
 
     def __str__(self):
         return self.label
@@ -67,7 +72,7 @@ class CurrentItem(models.Model):
 class HistoricalItem(models.Model):
     type = models.CharField(
         max_length=20,
-        choices=_choices(settings.HISTORICAL_ITEM_TYPES),
+        choices=_type_choices(settings.HISTORICAL_ITEM_TYPES),
     )
     format = models.ForeignKey(ItemFormat, null=True, blank=True, on_delete=models.SET_NULL)
     language = models.CharField(max_length=100, null=True, blank=True)

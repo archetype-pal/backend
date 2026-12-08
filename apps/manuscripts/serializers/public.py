@@ -67,6 +67,7 @@ class HistoricalItemSerializer(serializers.ModelSerializer):
     catalogue_numbers = CatalogueNumberSerializer(many=True)
     descriptions = HistoricalItemDescriptionSerializer(many=True)
     origins = HistoricalItemOriginSerializer(many=True, read_only=True)
+    type = serializers.CharField(source="get_type_display", read_only=True)
     date_display = serializers.CharField(source="date.date", read_only=True)
 
     class Meta:
@@ -108,7 +109,7 @@ class ItemPartDetailSerializer(serializers.ModelSerializer):
 
 
 class ItemPartListSerializer(serializers.ModelSerializer):
-    type = serializers.CharField(source="historical_item.type")
+    type = serializers.CharField(source="historical_item.get_type_display")
     format = serializers.CharField(source="historical_item.format")
     language = serializers.CharField(source="historical_item.language")
     hair_type = serializers.CharField(source="historical_item.hair_type")

@@ -31,7 +31,7 @@ def test_item_part_builder_emits_minimal_doc():
 
     repo = RepositoryFactory(name="Test Repo", place=PlaceFactory(name="Glasgow"))
     ci = CurrentItemFactory(repository=repo, shelfmark="MS 1")
-    hi = HistoricalItemFactory(type="Charter")
+    hi = HistoricalItemFactory(type="charter")
     part = ItemPartFactory(historical_item=hi, current_item=ci)
 
     doc = build_item_part_document(part)
@@ -280,7 +280,7 @@ def test_graph_builder_emits_sortable_manuscript_context():
     repo = RepositoryFactory(label="NRS", place=PlaceFactory(name="Edinburgh"))
     ci = CurrentItemFactory(repository=repo, shelfmark="GD55/44")
     date = DateFactory(date="1189 X 1195", min_weight=1189, max_weight=1195)
-    hi = HistoricalItemFactory(type="Charter", date=date)
+    hi = HistoricalItemFactory(type="charter", date=date)
     part = ItemPartFactory(current_item=ci, historical_item=hi)
     img = ItemImageFactory(item_part=part, locus="dorse")
     scribe = ScribeFactory(name="Scribe of Melrose")
