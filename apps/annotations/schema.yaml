@@ -2,8 +2,13 @@ paths:
   /api/v1/manuscripts/graphs/:
     get:
       operationId: graphs-list
-      summary: List all annotations or filter by item_image and allograph
+      summary: List annotations, paged unless filtered by item_image, hand or id__in
+      description: >-
+        With `item_image`, `hand` or `id__in` the response is a plain array of every match, and `limit` and
+        `offset` are ignored. Otherwise it is a page of results.
       parameters:
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/offset'
         - in: query
           name: item_image
           schema:
@@ -37,9 +42,26 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Graph'
+                oneOf:
+                  - type: array
+                    items:
+                      $ref: '#/components/schemas/Graph'
+                  - type: object
+                    properties:
+                      count:
+                        type: integer
+                      next:
+                        type: string
+                        format: uri
+                        nullable: true
+                      previous:
+                        type: string
+                        format: uri
+                        nullable: true
+                      results:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Graph'
       tags:
         - Annotations
   /api/v1/annotations/graphs/:
