@@ -267,7 +267,9 @@ components:
     AtMostOrLeast:
       name: at_most_or_least
       in: query
-      description: With `min_date` and `date_diff`, constrain `date_max` to at most / at least `min_date + date_diff`.
+      description: >-
+        With `min_date` and `date_diff`. `at most` keeps only records dated between `min_date` and
+        `min_date + date_diff`; `at least` keeps records whose `date_max` is `min_date + date_diff` or later.
       required: false
       schema:
         type: string

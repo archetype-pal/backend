@@ -10,6 +10,8 @@ def _date_window_parts(field: str, window: DateWindow) -> list[str]:
         parts.append(f"{field}_min <= {window.max_date}")
     if window.at_most_or_least and window.date_diff is not None and window.min_date is not None:
         if window.at_most_or_least == "at most":
+            # "At most" keeps only records dated inside [min_date, min_date + date_diff].
+            parts.append(f"{field}_min >= {window.min_date}")
             parts.append(f"{field}_max <= {window.min_date + window.date_diff}")
         elif window.at_most_or_least == "at least":
             parts.append(f"{field}_max >= {window.min_date + window.date_diff}")

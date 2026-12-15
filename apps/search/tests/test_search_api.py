@@ -136,6 +136,7 @@ class TestSearchListAPI:
                 {"id": 900003, "shelfmark": "Upper edge MS", "date_min": 1240, "date_max": 1270},
                 {"id": 900004, "shelfmark": "Later MS", "date_min": 1260, "date_max": 1300},
                 {"id": 900005, "shelfmark": "Enclosing MS", "date_min": 1100, "date_max": 1300},
+                {"id": 900006, "shelfmark": "Inside MS", "date_min": 1205, "date_max": 1230},
             ],
         )
 
@@ -146,6 +147,16 @@ class TestSearchListAPI:
         assert {900001, 900003, 900005} <= ids
         assert 900002 not in ids
         assert 900004 not in ids
+
+        response = api_client.get(
+            "/api/v1/search/item-parts/",
+            {"min_date": 1200, "max_date": 1250, "at_most_or_least": "at most", "date_diff": 40},
+        )
+
+        # "At most" still keeps only records dated inside the first 40 years of the window.
+        ids = {hit["id"] for hit in response.data["results"]}
+        assert 900006 in ids
+        assert not {900001, 900003, 900005} & ids
 
 
 @pytest.mark.django_db
