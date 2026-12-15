@@ -1,3 +1,4 @@
+from dataclasses import asdict
 from typing import cast
 
 from rest_framework import serializers
@@ -15,6 +16,7 @@ from apps.manuscripts.models import (
     MsDescArea,
     Repository,
 )
+from apps.manuscripts.services.rights import resolve
 
 
 class RepositorySerializer(serializers.ModelSerializer):
@@ -149,6 +151,7 @@ class ImageSerializer(serializers.ModelSerializer):
     iiif_image = serializers.URLField(source="image.iiif.identifier")
     # Live image graphs, annotated by `ImageViewSet` so a list costs no per-row COUNT.
     number_of_annotations = serializers.IntegerField(source="annotation_count", read_only=True)
+    rights = serializers.SerializerMethodField()
 
     class Meta:
         model = ItemImage
@@ -159,4 +162,8 @@ class ImageSerializer(serializers.ModelSerializer):
             "number_of_annotations",
             "texts",
             "item_part",
+            "rights",
         ]
+
+    def get_rights(self, obj: ItemImage) -> dict[str, str]:
+        return asdict(resolve(obj))

@@ -85,7 +85,10 @@ class ImageViewSet(ReadOnlyModelViewSet):
         # The nested `texts` are a second public read path onto ImageText and
         # owe it the same visibility rule as `ImageTextViewSet` (#210).
         queryset: QuerySet[ItemImage] = super().get_queryset()
-        return queryset.prefetch_related(Prefetch("texts", queryset=ImageText.objects.visible_to(self.request.user)))
+        # `rights` falls back to the repository.
+        return queryset.select_related("item_part__current_item__repository").prefetch_related(
+            Prefetch("texts", queryset=ImageText.objects.visible_to(self.request.user))
+        )
 
 
 class ImageTextViewSet(ReadOnlyModelViewSet):
