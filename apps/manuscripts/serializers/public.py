@@ -73,6 +73,7 @@ class HistoricalItemSerializer(serializers.ModelSerializer):
     class Meta:
         model = HistoricalItem
         fields = [
+            "id",
             "type",
             "format",
             "date",
