@@ -36,7 +36,7 @@ class ItemPartViewSet(ActionSerializerMixin, ReadOnlyModelViewSet):
     action_serializer_classes = {"retrieve": ItemPartDetailSerializer}
 
     def get_queryset(self) -> QuerySet[ItemPart]:
-        queryset: QuerySet[ItemPart] = super().get_queryset()
+        queryset: QuerySet[ItemPart] = super().get_queryset().visible_to(self.request.user)
         if self.action != "list":
             # Only the detail payload and the TEI download read these.
             queryset = queryset.select_related("current_item__repository__place").prefetch_related(
@@ -84,7 +84,7 @@ class ImageViewSet(ReadOnlyModelViewSet):
     def get_queryset(self) -> QuerySet[ItemImage]:
         # The nested `texts` are a second public read path onto ImageText and
         # owe it the same visibility rule as `ImageTextViewSet` (#210).
-        queryset: QuerySet[ItemImage] = super().get_queryset()
+        queryset: QuerySet[ItemImage] = super().get_queryset().visible_to(self.request.user)
         # `rights` falls back to the repository.
         return queryset.select_related("item_part__current_item__repository").prefetch_related(
             Prefetch("texts", queryset=ImageText.objects.visible_to(self.request.user))

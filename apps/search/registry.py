@@ -159,7 +159,7 @@ INDEX_REGISTRY: dict[IndexType, IndexRegistration] = {
             "images",
             "msdesc_areas",
         ),
-        queryset_filter={"pk__gte": 1},
+        queryset_filter={"pk__gte": ItemPart.FIRST_REAL_ID},
         filterable_attributes=[
             "id",
             "repository_name",
@@ -238,7 +238,7 @@ INDEX_REGISTRY: dict[IndexType, IndexRegistration] = {
             "graphs__graphcomponent_set__features",
             "tags",
         ),
-        queryset_filter={"item_part_id__gte": 1},
+        queryset_filter={"item_part_id__gte": ItemPart.FIRST_REAL_ID},
         filterable_attributes=[
             "id",
             "item_part",
