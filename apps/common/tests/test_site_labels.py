@@ -1,8 +1,10 @@
+import json
 from typing import cast
 
 import pytest
 
 from apps.common.models import EditEvent, SiteLabel
+from apps.common.services.site_labels import get_site_title
 
 URL = "/api/v1/site-labels/"
 
@@ -36,6 +38,31 @@ class TestSiteLabelsGet:
 
         assert response.status_code == 200
         assert "fieldItemDate" not in response.data["labels"]
+
+    def test_a_fresh_install_names_no_project(self, api_client):
+        labels = api_client.get(URL).data["labels"]
+
+        assert labels["siteTitle"] == {"en": "Archetype", "fr": "Archetype", "de": "Archetype"}
+        for hidden in ("homeAboutUrl", "homeContextUrl", "footerLine1", "footerLine2", "footerBottomLine"):
+            assert labels[hidden] == {"en": "", "fr": "", "de": ""}
+        seeded = json.dumps(labels, ensure_ascii=False).lower()
+        assert [word for word in ("authority", "scot", "charter", "government", "ddh") if word in seeded] == []
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("value", "title"),
+    [({"en": " Models of Authority "}, "Models of Authority"), ({"en": "  "}, "Archetype"), ({}, "Archetype")],
+)
+def test_site_title_is_the_english_label_or_archetype(value, title):
+    set_label("siteTitle", value)
+    assert get_site_title() == title
+
+
+@pytest.mark.django_db
+def test_site_title_without_a_row_is_archetype():
+    SiteLabel.objects.filter(key="siteTitle").delete()
+    assert get_site_title() == "Archetype"
 
 
 @pytest.mark.django_db

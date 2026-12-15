@@ -5,8 +5,8 @@ from apps.pages.models import MenuHeading, Page
 from apps.pages.tests.factories import MenuHeadingFactory, PageFactory
 from apps.users.tests.factories import SuperuserFactory
 
-LEGACY_ABOUT_SLUGS = {"accessibility", "historical-context", "about-models-of-authority"}
-QUICK_LINK_SLUGS = {"about-models-of-authority", "accessibility"}
+LEGACY_ABOUT_SLUGS = {"accessibility", "historical-context", "about-the-project"}
+QUICK_LINK_SLUGS = {"about-the-project", "accessibility"}
 
 
 class PagesAPITestCase(APITestCase):

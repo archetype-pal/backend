@@ -2,6 +2,7 @@
 
 import pytest
 
+from apps.common.models import SiteLabel
 from apps.manuscripts.models import ImageText
 from apps.manuscripts.tests.factories import LEGACY_DPT, ItemImageFactory, image_text
 
@@ -28,6 +29,23 @@ def test_tei_download_returns_wrapped_document(api_client):
     assert '<seg type="salutation" corresp="#gid-2824">salutem</seg>' in body
     assert "data-dpt" not in body
     assert "Transcription — fol. 1r" in body
+
+
+@pytest.mark.parametrize(
+    ("site_title", "published_by"),
+    [
+        ("Models of Authority", "Archetype — Models of Authority"),
+        ("Hands & <Scripts>", "Archetype — Hands &amp; &lt;Scripts&gt;"),
+        ("Archetype", "Archetype"),
+    ],
+)
+def test_tei_download_names_the_site_it_came_from(api_client, site_title, published_by):
+    SiteLabel.objects.update_or_create(key=SiteLabel.Key.SITE_TITLE, defaults={"value": {"en": site_title}})
+    text = image_text(ItemImageFactory(), LEGACY_DPT, status=ImageText.Status.LIVE)
+
+    body = api_client.get(_url(text.id)).content.decode()
+
+    assert f"<publicationStmt><p>{published_by}</p></publicationStmt>" in body
 
 
 def test_tei_download_hidden_from_anonymous_for_draft(api_client):
