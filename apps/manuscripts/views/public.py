@@ -76,7 +76,7 @@ class ImageViewSet(ReadOnlyModelViewSet):
             filter=Q(graphs__annotation_type=Graph.AnnotationType.IMAGE, graphs__deleted_at__isnull=True),
             distinct=True,
         ),
-    ).order_by("item_part", "locus")
+    ).order_by("item_part", "locus", "id")
     serializer_class = ImageSerializer
     filter_backends = [filters.DjangoFilterBackend]
     filterset_fields = ["item_part"]
