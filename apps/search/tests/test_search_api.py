@@ -180,6 +180,18 @@ class TestSearchFacetsAPI:
         assert "current" in response.data["ordering"]
         assert "options" in response.data["ordering"]
 
+    def test_the_date_facet_counts_every_year_of_more_than_a_hundred(self, api_client, meilisearch_indexes):
+        years = range(1100, 1250)
+        _seed_documents(
+            IndexType.ITEM_IMAGES,
+            [{"id": 910000 + year, "date_min": year, "date_max": year} for year in years],
+        )
+
+        response = api_client.get("/api/v1/search/item-images/facets/", {"facets": "date_min"})
+
+        assert response.status_code == status.HTTP_200_OK
+        assert {str(year) for year in years} <= set(response.data["facetDistribution"]["date_min"])
+
     def test_facets_accepts_query_params(self, api_client, meilisearch_indexes):
         response = api_client.get(
             "/api/v1/search/item-parts/facets/",
