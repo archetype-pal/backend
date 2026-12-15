@@ -30,11 +30,13 @@ def expected_document_count(index_type: IndexType) -> int:
     key = f"search:expected-count:{index_type}"
     if (cached := cache.get(key)) is not None:
         return int(cached)
-    # Counting needs the content only; drop the builder's joins (`only()` cannot defer a select_related field).
+    # Counting needs the text's own columns only; drop the builder's joins (`only()` cannot defer a
+    # select_related field).
     rows = (
         queryset.select_related(None)
         .prefetch_related(None)
-        .only("id", "content")
+        .prefetch_related(*registration.documents_per_row_prefetch)
+        .only("id", "content", "type", "item_image")
         .iterator(chunk_size=IndexingService.REINDEX_BATCH_SIZE)
     )
     count = sum(registration.documents_per_row(obj) for obj in rows)

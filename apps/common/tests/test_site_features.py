@@ -227,6 +227,18 @@ class TestSiteFeaturesPut:
         after = {row.key: row.value for row in AppSettings.objects.filter(key__startswith=SITE_FEATURES_KEY_PREFIX)}
         assert after == before
 
+    def test_a_category_may_name_the_texts_its_results_show(self, management_client):
+        clauses = {"enabled": True, "visibleColumns": [], "visibleFacets": [], "textDisplay": "translation"}
+        payload = {**VALID_PAYLOAD, "searchCategories": {"clauses": clauses}}
+
+        response = management_client.put(URL, payload, format="json")
+
+        assert response.status_code == 200
+        assert response.data["searchCategories"]["clauses"]["textDisplay"] == "translation"
+
+        clauses["textDisplay"] = "neither"
+        assert management_client.put(URL, payload, format="json").status_code == 400
+
     @pytest.mark.parametrize("left_out", ["sectionOrder", "features", "theme", "branding"])
     def test_a_group_left_out_keeps_its_stored_value(self, left_out, management_client):
         set_site_features(VALID_PAYLOAD)

@@ -258,6 +258,10 @@ tests in `test_parsers.py`, `test_meilisearch_layer.py` and
 - **`type` is always the historical-item type** (charter, letter, …) on
   every index that carries it. The text indexes keep the text's own kind in
   `text_type` (transcription, translation).
+- **A clause is one document**, though it is marked up in both of an image's
+  texts. `content` is its transcription and `translation` its translation; a
+  clause nobody transcribed has its translation as `content`. `text_type` is a
+  list there, so a clause counts under each text it is in.
 - **`catalogue_numbers` is a list** on every index (`["Ker 236", "Lawrie
   12"]`): one value per facet entry, each keeping its source.
 - **`GET /search/<segment>/meta/`** returns the registration's searchable,
