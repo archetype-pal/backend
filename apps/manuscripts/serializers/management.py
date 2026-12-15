@@ -1,7 +1,7 @@
 from django.db import transaction
 from rest_framework import serializers
 
-from apps.common.models import Place
+from apps.common.models import Date, Place
 from apps.manuscripts.models import (
     CatalogueNumber,
     CurrentItem,
@@ -12,6 +12,8 @@ from apps.manuscripts.models import (
     ItemImage,
     ItemPart,
     StatusTransition,
+    Text,
+    TextItemPart,
 )
 from apps.manuscripts.services.iiif import get_image_identifier
 from apps.manuscripts.services.images import hand_attribution_error, normalized_tag_names
@@ -20,6 +22,7 @@ from .public import (
     BibliographicSourceSerializer,
     ImageTextDetailSerializer,
     MsDescAreaSerializer,
+    OrderedDatesField,
     RepositorySerializer,
 )
 
@@ -30,7 +33,16 @@ class RepositoryManagementSerializer(RepositorySerializer):
     current_item_count = serializers.IntegerField(read_only=True)
 
     class Meta(RepositorySerializer.Meta):
-        fields = ["id", *RepositorySerializer.Meta.fields, "place_display", "type", "current_item_count"]
+        fields = [
+            "id",
+            *RepositorySerializer.Meta.fields,
+            "place_display",
+            "type",
+            "rights_statement",
+            "attribution",
+            "rights_notes",
+            "current_item_count",
+        ]
 
 
 class BibliographicSourceManagementSerializer(BibliographicSourceSerializer):
@@ -202,7 +214,17 @@ class ItemImageManagementSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ItemImage
-        fields = ["id", "item_part", "image", "locus", "tags", "texts", "annotation_count"]
+        fields = [
+            "id",
+            "item_part",
+            "image",
+            "locus",
+            "tags",
+            "rights_statement",
+            "attribution",
+            "texts",
+            "annotation_count",
+        ]
 
     def validate_item_part(self, value):
         image = self.instance
@@ -337,10 +359,96 @@ class ItemPartWorkspaceImageSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ItemImage
-        fields = ["id", "image", "image_path", "locus", "tags", "text_count"]
+        fields = ["id", "image", "image_path", "locus", "tags", "rights_statement", "attribution", "text_count"]
 
     def get_image_path(self, obj) -> str | None:
         return obj.image.name if obj.image else None
+
+
+class ProbableDatesManagementSerializer(serializers.ModelSerializer):
+    probable_dates = OrderedDatesField(
+        child_relation=serializers.PrimaryKeyRelatedField(queryset=Date.objects.all()), required=False
+    )
+
+    def validate_probable_dates(self, value: list[Date]) -> list[Date]:
+        if len({date.pk for date in value}) != len(value):
+            raise serializers.ValidationError("A probable date can be listed only once.")
+        return value
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        record = self.instance
+        date = attrs["date"] if "date" in attrs else getattr(record, "date", None)
+        probable_dates = attrs.get("probable_dates", record.probable_dates.all() if record else [])
+        if date is not None and date in probable_dates:
+            raise serializers.ValidationError({"probable_dates": "A probable date cannot be the attributed date."})
+        return attrs
+
+    def create(self, validated_data):
+        probable_dates = validated_data.pop("probable_dates", None)
+        with transaction.atomic():
+            record = super().create(validated_data)
+            if probable_dates is not None:
+                record.probable_dates.set(probable_dates)
+        return record
+
+    def update(self, instance, validated_data):
+        probable_dates = validated_data.pop("probable_dates", None)
+        with transaction.atomic():
+            record = super().update(instance, validated_data)
+            if probable_dates is not None:
+                record.probable_dates.set(probable_dates)
+        return record
+
+
+class TextManagementSerializer(ProbableDatesManagementSerializer):
+    date_display = serializers.StringRelatedField(source="date", read_only=True)
+    item_part_count = serializers.IntegerField(read_only=True, default=0)
+
+    class Meta:
+        model = Text
+        fields = ["id", "name", "date", "date_display", "probable_dates", "dating_notes", "item_part_count"]
+
+    def validate_name(self, value: str) -> str:
+        name = value.strip()
+        duplicates = Text.objects.filter(name__iexact=name)
+        if self.instance is not None:
+            duplicates = duplicates.exclude(pk=self.instance.pk)
+        if duplicates.exists():
+            raise serializers.ValidationError("A text with this name already exists.")
+        return name
+
+
+class TextItemPartManagementSerializer(serializers.ModelSerializer):
+    text_name = serializers.CharField(source="text.name", read_only=True)
+    text_date = serializers.IntegerField(source="text.date_id", read_only=True)
+    text_date_display = serializers.StringRelatedField(source="text.date", read_only=True)
+    text_probable_dates = OrderedDatesField(
+        source="text.probable_dates", child_relation=serializers.PrimaryKeyRelatedField(read_only=True), read_only=True
+    )
+    text_dating_notes = serializers.CharField(source="text.dating_notes", read_only=True)
+    copy_date_display = serializers.StringRelatedField(source="copy_date", read_only=True)
+
+    class Meta:
+        model = TextItemPart
+        fields = [
+            "id",
+            "item_part",
+            "text",
+            "text_name",
+            "text_date",
+            "text_date_display",
+            "text_probable_dates",
+            "text_dating_notes",
+            "copy_date",
+            "copy_date_display",
+            "locus",
+        ]
+
+    def validate_item_part(self, value):
+        if self.instance is not None and value.pk != self.instance.item_part_id:
+            raise serializers.ValidationError("A text cannot be moved to another item part.")
+        return value
 
 
 class ItemPartWorkspaceSerializer(serializers.ModelSerializer):
@@ -357,6 +465,7 @@ class ItemPartWorkspaceSerializer(serializers.ModelSerializer):
     shelfmark = serializers.CharField(source="current_item.shelfmark", read_only=True, allow_null=True)
     images = ItemPartWorkspaceImageSerializer(many=True, read_only=True)
     msdesc_areas = MsDescAreaManagementSerializer(many=True, read_only=True)
+    texts = TextItemPartManagementSerializer(source="text_links", many=True, read_only=True)
 
     class Meta:
         model = ItemPart
@@ -372,6 +481,7 @@ class ItemPartWorkspaceSerializer(serializers.ModelSerializer):
             "shelfmark",
             "images",
             "msdesc_areas",
+            "texts",
         ]
 
 
@@ -383,6 +493,9 @@ class HistoricalItemDetailManagementSerializer(serializers.ModelSerializer):
     item_parts = ItemPartWorkspaceSerializer(source="itempart_set", many=True, read_only=True)
     date_display = serializers.StringRelatedField(source="date", read_only=True)
     format_display = serializers.StringRelatedField(source="format", read_only=True)
+    probable_dates = OrderedDatesField(
+        child_relation=serializers.PrimaryKeyRelatedField(read_only=True), read_only=True
+    )
 
     class Meta:
         model = HistoricalItem
@@ -395,6 +508,7 @@ class HistoricalItemDetailManagementSerializer(serializers.ModelSerializer):
             "hair_type",
             "date",
             "date_display",
+            "probable_dates",
             "probable_text_date",
             "dating_notes",
             "catalogue_numbers",
@@ -404,8 +518,18 @@ class HistoricalItemDetailManagementSerializer(serializers.ModelSerializer):
         ]
 
 
-class HistoricalItemWriteManagementSerializer(serializers.ModelSerializer):
+class HistoricalItemWriteManagementSerializer(ProbableDatesManagementSerializer):
     class Meta:
         model = HistoricalItem
-        fields = ["id", "type", "format", "language", "hair_type", "date", "probable_text_date", "dating_notes"]
+        fields = [
+            "id",
+            "type",
+            "format",
+            "language",
+            "hair_type",
+            "date",
+            "probable_dates",
+            "probable_text_date",
+            "dating_notes",
+        ]
         extra_kwargs = {"probable_text_date": {"write_only": True}, "dating_notes": {"write_only": True}}

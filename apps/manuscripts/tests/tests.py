@@ -49,6 +49,7 @@ class ItemPartAPITestCase(APITestCase):
         response = self.client.get(f"/api/v1/manuscripts/item-parts/{self.item_part.id}/")
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["id"], self.item_part.id)
+        self.assertEqual(response.data["historical_item"]["id"], historical_item.id)
         self.assertEqual(response.data["historical_item"]["probable_text_date"], "probably 1140s")
         self.assertEqual(
             response.data["historical_item"]["dating_notes"],

@@ -251,15 +251,17 @@ tests in `test_parsers.py`, `test_meilisearch_layer.py` and
 - **A second date on two indexes.** `hands` also carries its manuscript's
   date (`manuscript_date`, `manuscript_date_min`, `manuscript_date_max`) and
   `graphs` its hand's date (`hand_date`, `hand_date_min`, `hand_date_max`).
-  `graphs` also sorts by its hand's date. `hands` does not sort by its
-  manuscript's date yet: the frontend lists every sortable field, and that
-  date has no name there until the dates are named.
+  Both indexes also sort by that second date.
   The date window parameters prefixed with the field
   (`hand_date__min_date`, `hand_date__max_date`, …) compile to that
   triple's bounds and are dropped on indexes without it.
 - **`type` is always the historical-item type** (charter, letter, …) on
   every index that carries it. The text indexes keep the text's own kind in
   `text_type` (transcription, translation).
+- **A clause is one document**, though it is marked up in both of an image's
+  texts. `content` is its transcription and `translation` its translation; a
+  clause nobody transcribed has its translation as `content`. `text_type` is a
+  list there, so a clause counts under each text it is in.
 - **`catalogue_numbers` is a list** on every index (`["Ker 236", "Lawrie
   12"]`): one value per facet entry, each keeping its source.
 - **`GET /search/<segment>/meta/`** returns the registration's searchable,

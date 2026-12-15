@@ -210,6 +210,8 @@ class GraphWriteMixin:
             if components_data is not None:
                 instance.graphcomponent_set.all().delete()
                 _replace_graph_components(instance, components_data)
+                # The viewset counted the features before this write; have the response recount them.
+                instance.num_features = None
         return instance
 
 

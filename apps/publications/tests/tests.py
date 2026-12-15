@@ -353,6 +353,35 @@ def test_public_publications_list_newest_first_and_undated_last(api_client):
     assert [row["slug"] for row in res.data["results"]] == [newer.slug, older.slug, undated.slug]
 
 
+def _tagged_publication(keywords, **kwargs):
+    publication = PublicationFactory(**kwargs)
+    publication.keywords = keywords
+    publication.save()
+    return publication
+
+
+@pytest.mark.django_db
+def test_publications_filter_by_the_slug_of_a_tag_they_carry(api_client):
+    now = timezone.now()
+    part_1 = _tagged_publication('"describing handwriting", scribes', published_at=now - timedelta(days=2))
+    part_2 = _tagged_publication('"describing handwriting"', published_at=now - timedelta(days=1), is_news=True)
+    _tagged_publication("scribes, describing")
+    _tagged_publication('"describing handwriting"', status=Publication.Status.DRAFT)
+    CommentFactory.create_batch(2, post=part_1, is_approved=True)
+
+    res = api_client.get("/api/v1/media/publications/?keyword=describing-handwriting")
+
+    assert [(row["slug"], row["number_of_comments"]) for row in res.data["results"]] == [
+        (part_2.slug, 0),
+        (part_1.slug, 2),
+    ]
+    assert res.data["results"][1]["tags"] == [
+        {"name": "describing handwriting", "slug": "describing-handwriting"},
+        {"name": "scribes", "slug": "scribes"},
+    ]
+    assert api_client.get("/api/v1/media/publications/?keyword=unknown").data["count"] == 0
+
+
 @pytest.mark.django_db
 def test_publication_detail_lists_approved_comments_oldest_first_with_their_parent(api_client):
     post = PublicationFactory()

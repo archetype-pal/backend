@@ -65,7 +65,7 @@ env = environ.Env(
     CHARACTER_ITEM_TYPES=(list, ["Majuscule Letter", "Minuscule Letter", "Numeral", "Punctuation", "Symbol", "Accent"]),
     CELERY_BROKER_URL=(str, "redis://redis:6379/0"),
     CELERY_RESULT_BACKEND=(str, "redis://redis:6379/0"),
-    # Cache used for cross-process locks (e.g. the search reindex single-flight).
+    # Redis database behind Django's caches: throttle counters, cross-process locks.
     CACHE_URL=(str, "redis://redis:6379/1"),
     # Production HTTPS hardening (only applied when DEBUG is off).
     SECURE_SSL_REDIRECT=(bool, True),
@@ -249,19 +249,17 @@ if _RUNNING_TESTS:
         }
     }
 
-# `default` stays in-memory (throttling/tests rely on it and must not need a
-# running Redis). The `locks` alias is a Redis-backed cache used only for the
-# cross-process search-reindex single-flight lock; its callers degrade
-# gracefully when the backend is unavailable (e.g. host tests without Redis).
+# Both caches are in Redis, so every API process shares them: the throttles
+# count a visitor once however many workers run. `default` falls back to process
+# memory while Redis is unreachable. `locks` (the cross-process search-reindex
+# lock, health probes) does not: its callers handle the error themselves.
+_REDIS_CACHE = {
+    "LOCATION": env("CACHE_URL"),
+    "OPTIONS": {"socket_connect_timeout": 1, "socket_timeout": 1},
+}
 CACHES = {
-    "default": {
-        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
-    },
-    "locks": {
-        "BACKEND": "django.core.cache.backends.redis.RedisCache",
-        "LOCATION": env("CACHE_URL"),
-        "OPTIONS": {"socket_connect_timeout": 1, "socket_timeout": 1},
-    },
+    "default": {"BACKEND": "apps.common.cache.FallbackRedisCache", **_REDIS_CACHE},
+    "locks": {"BACKEND": "django.core.cache.backends.redis.RedisCache", **_REDIS_CACHE},
 }
 
 AUTH_PASSWORD_VALIDATORS = [

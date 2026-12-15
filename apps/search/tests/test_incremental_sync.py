@@ -344,8 +344,7 @@ class TestDependencyDrivenSync:
         assert any(segment == "clauses" for segment, _ in enqueued)
 
     def test_clause_sync_covers_the_other_text_on_the_same_image(self, enqueued, django_capture_on_commit_callbacks):
-        """Clause documents borrow annotation ids from the image's other text,
-        so editing one side rebuilds both."""
+        """A clause document carries both of the image's texts, so editing one side rebuilds both."""
         from apps.manuscripts.models import ImageText
         from apps.manuscripts.tests.factories import ImageTextFactory, ItemImageFactory
 

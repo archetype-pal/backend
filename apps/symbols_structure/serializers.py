@@ -144,5 +144,5 @@ class CharacterUpdateStructureSerializer(serializers.Serializer):
     """Input of `update-structure`; applied by `services.CharacterStructureService`."""
 
     name = serializers.CharField(max_length=100, required=False)
-    type = serializers.CharField(max_length=16, required=False, allow_null=True, allow_blank=True)
+    type = serializers.CharField(max_length=32, required=False, allow_null=True, allow_blank=True)
     allographs = AllographNestedSerializer(many=True)
