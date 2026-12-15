@@ -1,3 +1,4 @@
+from django.conf import settings
 from rest_framework import status
 from rest_framework.test import APITestCase
 
@@ -197,3 +198,23 @@ class TestCharacterManagementAPI(APITestCase):
             [feature["id"] for feature in component_payload["features"]],
             [retained_feature.id],
         )
+
+    def test_the_metadata_offers_the_configured_types(self):
+        response = self.client.options("/api/v1/symbols_structure/management/symbols/characters/")
+
+        self.assertEqual(
+            response.data["actions"]["POST"]["type"]["choices"],
+            [{"value": label, "display_name": label} for label in settings.CHARACTER_ITEM_TYPES],
+        )
+
+    def test_update_structure_keeps_a_type_as_long_as_the_column(self):
+        character = CharacterFactory(type="x" * 32)
+
+        response = self.client.post(
+            f"/api/v1/symbols_structure/management/symbols/characters/{character.id}/update-structure/",
+            {"name": character.name, "type": character.type, "allographs": []},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        self.assertEqual(response.data["type"], character.type)
