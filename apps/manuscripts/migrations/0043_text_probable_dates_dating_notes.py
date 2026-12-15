@@ -6,7 +6,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ('common', '0021_append_locus_column'),
-        ('manuscripts', '0041_text_textitempart'),
+        ('manuscripts', '0042_text_textitempart'),
     ]
 
     operations = [
