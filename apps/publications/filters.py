@@ -1,11 +1,22 @@
-"""Search backends for the publications management endpoints."""
+"""Filters for the publications endpoints."""
 
 from functools import reduce
 import operator
 
 from django.db.models import Q
 from django.utils.html import escape
+from django_filters import rest_framework as filters
 from rest_framework.filters import SearchFilter
+
+from .models import Publication
+
+
+class PublicationFilterSet(filters.FilterSet):
+    keyword = filters.CharFilter(field_name="keywords__slug")
+
+    class Meta:
+        model = Publication
+        fields = ["is_blog_post", "is_news", "is_featured"]
 
 
 class EscapedTextSearchFilter(SearchFilter):

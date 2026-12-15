@@ -64,9 +64,15 @@ class TagStringField(serializers.CharField):
         return self.parent.Meta.model._meta.get_field(self.field_name).tag_options
 
 
+class PublicationTagSerializer(serializers.Serializer):
+    name = serializers.CharField()
+    slug = serializers.CharField()
+
+
 class PublicationListSerializer(serializers.ModelSerializer):
     author = UserSummarySerializer()
     keywords = TagStringField(read_only=True)
+    tags = PublicationTagSerializer(source="keywords", many=True, read_only=True)
     number_of_comments = serializers.IntegerField(source="approved_comments_count", read_only=True)
 
     class Meta:
@@ -78,6 +84,7 @@ class PublicationListSerializer(serializers.ModelSerializer):
             "preview",
             "author",
             "keywords",
+            "tags",
             "is_blog_post",
             "is_news",
             "is_featured",
