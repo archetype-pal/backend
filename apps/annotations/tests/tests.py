@@ -322,6 +322,17 @@ class TestGraphViewSet(APITestCase):
         assert response.data["num_features"] == 4, response.data
         assert response.data["is_described"] is True, response.data
 
+    def test_patch_returns_the_description_it_saved(self):
+        bare = self.graphs[1]
+        described = {"graphcomponent_set": [{"component": self.components[0].id, "features": [self.features[0].id]}]}
+        for prefix in ("/api/v1/annotations/graphs", "/api/v1/management/annotations/graphs"):
+            for data, count in ((described, 1), ({"note": "x"}, 1), ({"graphcomponent_set": []}, 0)):
+                with self.subTest(prefix=prefix, data=data):
+                    response = self.client.patch(f"{prefix}/{bare.id}/", data=data, format="json")
+                    assert response.status_code == rest_framework.status.HTTP_200_OK, response.data
+                    assert response.data["num_features"] == count, response.data
+                    assert response.data["is_described"] is (count > 0), response.data
+
     def test_graph_with_components_but_no_features_is_undescribed(self):
         graph = GraphFactory(item_image=self.item_image, allograph=self.allograph, hand=self.hand)
         GraphComponent.objects.create(graph=graph, component=self.components[0])
