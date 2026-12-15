@@ -186,6 +186,36 @@ paths:
           description: Invalid name or email.
         '401':
           description: Unauthorized
+  /api/v1/auth/change-password:
+    post:
+      operationId: users-change-password
+      tags:
+        - users
+      security:
+        - api_key: [ ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [auth_token]
+                properties:
+                  auth_token:
+                    type: string
+          description: Password changed. The caller's previous token is revoked; use the one returned.
+        '400':
+          description: Wrong current password, or a new password the password validators reject.
+        '401':
+          description: Unauthorized
+        '429':
+          description: Too many attempts from this account in the last minute.
 
 components:
   schemas:
@@ -238,6 +268,15 @@ components:
         email:
           type: string
           format: email
+    ChangePasswordRequest:
+      type: object
+      required: [current_password, new_password]
+      properties:
+        current_password:
+          type: string
+        new_password:
+          type: string
+          description: Checked against the configured password validators.
     UserManagementListItem:
       type: object
       properties:
