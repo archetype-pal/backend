@@ -13,7 +13,7 @@ from apps.annotations.models import Graph
 from apps.common.serializers import validated_data
 from apps.common.services.site_labels import get_site_title
 from apps.common.viewsets import ActionSerializerMixin
-from apps.manuscripts.models import ImageText, ItemImage, ItemPart
+from apps.manuscripts.models import ImageText, ItemImage, ItemPart, TextItemPart
 from apps.manuscripts.serializers.actions import TeiContentSerializer
 from apps.manuscripts.serializers.public import (
     ImageSerializer,
@@ -41,7 +41,15 @@ class ItemPartViewSet(ActionSerializerMixin, ReadOnlyModelViewSet):
         if self.action != "list":
             # Only the detail payload and the TEI download read these.
             queryset = queryset.select_related("current_item__repository__place").prefetch_related(
-                "historical_item__probable_dates", "historical_item__origins__place", "msdesc_areas"
+                "historical_item__probable_dates",
+                "historical_item__origins__place",
+                "msdesc_areas",
+                Prefetch(
+                    "text_links",
+                    queryset=TextItemPart.objects.select_related("text__date", "copy_date").prefetch_related(
+                        "text__probable_dates"
+                    ),
+                ),
             )
         return queryset
 

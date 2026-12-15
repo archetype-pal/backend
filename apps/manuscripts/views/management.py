@@ -26,6 +26,8 @@ from apps.manuscripts.models import (
     ItemPart,
     MsDescArea,
     Repository,
+    Text,
+    TextItemPart,
 )
 from apps.manuscripts.serializers.management import (
     BibliographicSourceManagementSerializer,
@@ -41,6 +43,8 @@ from apps.manuscripts.serializers.management import (
     ItemPartManagementSerializer,
     MsDescAreaManagementSerializer,
     RepositoryManagementSerializer,
+    TextItemPartManagementSerializer,
+    TextManagementSerializer,
 )
 from apps.manuscripts.services.historical_items import optimize_historical_item_management_queryset
 from apps.manuscripts.services.image_picker import build_iiif_image_picker_payload, build_image_picker_payload
@@ -159,6 +163,23 @@ class HistoricalItemDescriptionManagementViewSet(ManagementViewSet):
     queryset = HistoricalItemDescription.objects.select_related("source")
     serializer_class = HistoricalItemDescriptionManagementSerializer
     filterset_fields = ["historical_item"]
+
+
+class TextManagementViewSet(ManagementViewSet):
+    queryset = (
+        Text.objects.select_related("date")
+        .prefetch_related("probable_dates")
+        .annotate(item_part_count=Count("item_part_links"))
+    )
+    serializer_class = TextManagementSerializer
+    search_fields = ["name"]
+    ordering_fields = ["name"]
+
+
+class TextItemPartManagementViewSet(ManagementViewSet):
+    queryset = TextItemPart.objects.select_related("text__date", "copy_date").prefetch_related("text__probable_dates")
+    serializer_class = TextItemPartManagementSerializer
+    filterset_fields = ["item_part", "text"]
 
 
 class MsDescAreaManagementViewSet(ManagementViewSet):
