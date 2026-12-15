@@ -144,7 +144,7 @@ DEPENDENCIES: dict[type[models.Model], tuple[IndexDependency, ...]] = {
     ),
     ImageText: (
         IndexDependency((IndexType.TEXTS, IndexType.PEOPLE, IndexType.PLACES), _attr("pk")),
-        # Clause documents borrow annotation ids from the image's other text, so editing one side rebuilds both.
+        # A clause document carries both of the image's texts, so editing one side rebuilds both.
         IndexDependency(
             (IndexType.CLAUSES,),
             lambda o: ImageText.objects.filter(item_image_id=o.item_image_id).values_list("id", flat=True),

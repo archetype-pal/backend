@@ -26,6 +26,9 @@ from django.conf import settings  # noqa: E402
 # format, so tests use a fast one.
 settings.PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 
+# In memory, so tests need no Redis and xdist workers share no throttle counters.
+settings.CACHES["default"] = {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}
+
 # Under pytest-xdist each worker gets its own test database; give it its own
 # Meilisearch indexes too, since the search API tests write to the live service.
 if xdist_worker := os.environ.get("PYTEST_XDIST_WORKER"):

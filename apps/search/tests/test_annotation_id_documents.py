@@ -105,6 +105,43 @@ def test_clauses_borrow_regions_from_the_images_other_text_by_type_and_ordinal()
     assert docs[0]["annotation_coordinates"]
 
 
+def _pair(transcription: str, translation: str, *, translation_status=ImageText.Status.LIVE, **transcription_extra):
+    image = ItemImageFactory()
+    return (
+        image_text(image, transcription, **{"status": ImageText.Status.LIVE, **transcription_extra}),
+        image_text(image, translation, status=translation_status, type=ImageText.Type.TRANSLATION, language="en"),
+    )
+
+
+def _texts(docs: list[dict]) -> list[tuple]:
+    return [(d["clause_type"], d["content"], d.get("translation"), d["text_type"]) for d in docs]
+
+
+def test_a_clause_in_both_texts_is_one_document():
+    transcription, translation = _pair(
+        '<p><seg type="salutation">Salutem</seg><seg type="witnesses">Teste</seg></p>',
+        '<p><seg type="salutation">greeting</seg><seg type="dating">At Roxburgh</seg></p>',
+    )
+
+    assert _texts(build_clause_documents(transcription)) == [
+        ("salutation", "Salutem", "greeting", ["Transcription", "Translation"]),
+        ("witnesses", "Teste", None, ["Transcription"]),
+    ]
+    # The translation's row adds only what the transcription does not mark up.
+    assert _texts(build_clause_documents(translation)) == [("dating", "At Roxburgh", None, ["Translation"])]
+
+
+def test_a_draft_text_never_reaches_the_other_texts_documents():
+    clauses = '<p><seg type="address">Omnibus</seg></p>', '<p><seg type="address">To all</seg></p>'
+
+    transcription, _ = _pair(*clauses, translation_status=ImageText.Status.DRAFT)
+    assert _texts(build_clause_documents(transcription)) == [("address", "Omnibus", None, ["Transcription"])]
+
+    # A draft transcription has no documents of its own, so the translation keeps the clause.
+    _, translation = _pair(*clauses, status=ImageText.Status.DRAFT)
+    assert _texts(build_clause_documents(translation)) == [("address", "To all", None, ["Translation"])]
+
+
 def test_text_derived_documents_leave_out_editorial_region_coordinates():
     # These indexes are public; editorial annotations are for signed-in users only.
     image = ItemImageFactory()

@@ -103,7 +103,16 @@ class TestItemPartsDetail:
         [entry] = build_item_parts_detail(hi)
         [image_entry] = entry["images"]
 
-        assert set(image_entry.keys()) == {"id", "image", "image_path", "locus", "tags", "text_count"}
+        assert set(image_entry.keys()) == {
+            "id",
+            "image",
+            "image_path",
+            "locus",
+            "tags",
+            "rights_statement",
+            "attribution",
+            "text_count",
+        }
         assert image_entry["locus"] == "fol. 3r"
         assert image_entry["tags"] == ["damaged"]
         assert image_entry["text_count"] == 0

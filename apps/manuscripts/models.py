@@ -37,6 +37,13 @@ class Repository(models.Model):
     url = models.URLField(null=True, blank=True)
     type = models.CharField(max_length=30, choices=_type_choices(settings.REPOSITORY_TYPES), null=True)
 
+    # The copyright notice for this repository's images: `attribution` is the text shown with
+    # them, `rights_statement` the licence or rights page (a URI, as IIIF Presentation 3.0 requires).
+    rights_statement = models.URLField(blank=True, default="", db_default="")
+    attribution = models.CharField(max_length=255, blank=True, default="", db_default="")
+    # Staff-only: who was asked, when, and what they answered.
+    rights_notes = models.TextField(blank=True, default="", db_default="")
+
     def __str__(self):
         return self.label
 
@@ -187,7 +194,21 @@ class HistoricalItemDescription(models.Model):
         return f"{self.source} - {self.historical_item}"
 
 
+class ItemPartQuerySet(models.QuerySet):
+    def visible_to(self, user) -> ItemPartQuerySet:
+        """Leaves out the import's placeholder part (`ItemPart.FIRST_REAL_ID`), except for staff and superusers."""
+        if can_read_drafts(user):
+            return self
+        return self.filter(pk__gte=ItemPart.FIRST_REAL_ID)  # type: ignore[no-any-return]
+
+
 class ItemPart(models.Model):
+    # The DigiPal import filed every image that had no part under one made-up
+    # part, pk -1, "Created for all the nulls". Ids the database hands out start
+    # here, so a lower one is that placeholder. The public API and the search
+    # indexes leave out the part and its images; the backoffice still shows them.
+    FIRST_REAL_ID = 1
+
     historical_item = models.ForeignKey(
         HistoricalItem, verbose_name=HistoricalItem._meta.verbose_name, on_delete=models.CASCADE
     )
@@ -201,6 +222,8 @@ class ItemPart(models.Model):
     current_item_locus = models.CharField(
         "Locus", max_length=30, blank=True, default="", help_text="the location of this part in the Current Item"
     )
+
+    objects = ItemPartQuerySet.as_manager()
 
     class Meta:
         ordering = ["id"]
@@ -310,11 +333,25 @@ class HistoricalItemOrigin(models.Model):
         return f"{self.place} (?)" if self.dubitable else str(self.place)
 
 
+class ItemImageQuerySet(models.QuerySet):
+    def visible_to(self, user) -> ItemImageQuerySet:
+        """Leaves out the images filed under the import's placeholder part, like `ItemPartQuerySet.visible_to`."""
+        if can_read_drafts(user):
+            return self
+        return self.filter(item_part_id__gte=ItemPart.FIRST_REAL_ID)  # type: ignore[no-any-return]
+
+
 class ItemImage(models.Model):
     item_part = models.ForeignKey(ItemPart, related_name="images", on_delete=models.CASCADE)
     image = IIIFField(max_length=200, upload_to="historical_items")
     locus = models.CharField(max_length=72, blank=True, default="")
     tags = django_tagulous.models.TagField(force_lowercase=True, blank=True)
+    # Only for an image whose terms differ from its repository's; empty inherits them
+    # (`services.rights.resolve`).
+    rights_statement = models.URLField(blank=True, default="", db_default="")
+    attribution = models.CharField(max_length=255, blank=True, default="", db_default="")
+
+    objects = ItemImageQuerySet.as_manager()
 
     class Meta:
         ordering = ["item_part", "locus"]
