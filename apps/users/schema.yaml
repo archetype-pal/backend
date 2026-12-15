@@ -163,6 +163,29 @@ paths:
           description: ''
         '401':
           description: Unauthorized
+    patch:
+      operationId: users-profile-update
+      tags:
+        - users
+      security:
+        - api_key: [ ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserProfileUpdate'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+          description: The updated profile.
+        '400':
+          description: Invalid name or email.
+        '401':
+          description: Unauthorized
 
 components:
   schemas:
@@ -202,6 +225,19 @@ components:
             manage:
               type: boolean
               description: Use the management API and the backoffice.
+    UserProfileUpdate:
+      type: object
+      description: The fields a user may change on their own profile.
+      properties:
+        first_name:
+          type: string
+          maxLength: 150
+        last_name:
+          type: string
+          maxLength: 150
+        email:
+          type: string
+          format: email
     UserManagementListItem:
       type: object
       properties:

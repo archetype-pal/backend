@@ -23,9 +23,16 @@ class UserProfileSerializer(UserSerializer):
 
     class Meta(UserSerializer.Meta):
         fields = [*UserSerializer.Meta.fields, "capabilities"]
+        read_only_fields = ["username", "is_staff", "is_superuser"]
 
     def get_capabilities(self, user) -> dict[str, bool]:
         return capabilities(user)
+
+    def update(self, instance, validated_data):
+        for field, value in validated_data.items():
+            setattr(instance, field, value)
+        instance.save(update_fields=[*validated_data])
+        return instance
 
 
 class UserListManagementSerializer(UserSerializer):

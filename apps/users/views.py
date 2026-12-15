@@ -1,5 +1,5 @@
 from django.contrib.auth import get_user_model
-from rest_framework.generics import RetrieveAPIView
+from rest_framework.generics import RetrieveUpdateAPIView
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.throttling import SimpleRateThrottle
 
@@ -18,7 +18,8 @@ class LoginThrottle(SimpleRateThrottle):
         return self.cache_format % {"scope": self.scope, "ident": self.get_ident(request)}
 
 
-class UserProfileView(RetrieveAPIView):
+class UserProfileView(RetrieveUpdateAPIView):
+    http_method_names = ["get", "patch", "head", "options"]
     permission_classes = [IsAuthenticated]
     serializer_class = UserProfileSerializer
 
