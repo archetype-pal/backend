@@ -2037,6 +2037,17 @@ components:
                 type: string
               content:
                 type: string
+        rights:
+          type: object
+          description: >-
+            The image's copyright notice. Each field is the image's own value, or
+            its repository's when the image has none; empty when neither has one.
+          properties:
+            rights_statement:
+              type: string
+              format: uri
+            attribution:
+              type: string
     RepositoryManagementItem:
       type: object
       properties:
@@ -2056,6 +2067,17 @@ components:
           type: string
         type:
           type: string
+        rights_statement:
+          type: string
+          format: uri
+          description: The licence or rights page for this repository's images. May be empty.
+        attribution:
+          type: string
+          maxLength: 255
+          description: The copyright notice shown with this repository's images. May be empty.
+        rights_notes:
+          type: string
+          description: Staff-only notes on the repository's terms; never in a public response.
     BibliographicSourceManagementItem:
       type: object
       properties:
@@ -2119,6 +2141,14 @@ components:
           type: array
           items:
             type: string
+        rights_statement:
+          type: string
+          format: uri
+          description: Overrides the repository's rights statement for this image. Empty inherits it.
+        attribution:
+          type: string
+          maxLength: 255
+          description: Overrides the repository's attribution for this image. Empty inherits it.
         annotation_count:
           type: integer
         texts:
@@ -2326,6 +2356,10 @@ components:
                       type: array
                       items:
                         type: string
+                    rights_statement:
+                      type: string
+                    attribution:
+                      type: string
                     text_count:
                       type: integer
               msdesc_areas:

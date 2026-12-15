@@ -76,7 +76,7 @@ class ImageViewSet(ReadOnlyModelViewSet):
             filter=Q(graphs__annotation_type=Graph.AnnotationType.IMAGE, graphs__deleted_at__isnull=True),
             distinct=True,
         ),
-    ).order_by("item_part", "locus")
+    ).order_by("item_part", "locus", "id")
     serializer_class = ImageSerializer
     filter_backends = [filters.DjangoFilterBackend]
     filterset_fields = ["item_part"]
@@ -85,7 +85,10 @@ class ImageViewSet(ReadOnlyModelViewSet):
         # The nested `texts` are a second public read path onto ImageText and
         # owe it the same visibility rule as `ImageTextViewSet` (#210).
         queryset: QuerySet[ItemImage] = super().get_queryset().visible_to(self.request.user)
-        return queryset.prefetch_related(Prefetch("texts", queryset=ImageText.objects.visible_to(self.request.user)))
+        # `rights` falls back to the repository.
+        return queryset.select_related("item_part__current_item__repository").prefetch_related(
+            Prefetch("texts", queryset=ImageText.objects.visible_to(self.request.user))
+        )
 
 
 class ImageTextViewSet(ReadOnlyModelViewSet):
