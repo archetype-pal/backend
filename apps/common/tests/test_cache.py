@@ -61,3 +61,10 @@ def test_reads_redis_again_once_it_is_back(cache, monkeypatch):
     assert cache.get("a") == "memory"
     client.failing = False
     assert cache.get("a") == "redis"
+
+
+def test_every_instance_uses_the_same_connections():
+    # Django builds an instance per request; a pool each would leak its sockets.
+    params = {"OPTIONS": {"socket_timeout": 1}}
+
+    assert FallbackRedisCache(UNREACHABLE, params)._cache is FallbackRedisCache(UNREACHABLE, params)._cache
