@@ -127,6 +127,37 @@ class TestSearchListAPI:
             response = api_client.get(f"/api/v1/search/{segment}/", params)
             assert response.status_code == status.HTTP_200_OK, f"Failed for {segment}"
 
+    def test_the_date_window_keeps_records_whose_years_overlap_it(self, api_client, meilisearch_indexes):
+        _seed_documents(
+            IndexType.ITEM_PARTS,
+            [
+                {"id": 900001, "shelfmark": "Overlapping MS", "date_min": 1182, "date_max": 1232},
+                {"id": 900002, "shelfmark": "Earlier MS", "date_min": 1100, "date_max": 1150},
+                {"id": 900003, "shelfmark": "Upper edge MS", "date_min": 1240, "date_max": 1270},
+                {"id": 900004, "shelfmark": "Later MS", "date_min": 1260, "date_max": 1300},
+                {"id": 900005, "shelfmark": "Enclosing MS", "date_min": 1100, "date_max": 1300},
+                {"id": 900006, "shelfmark": "Inside MS", "date_min": 1205, "date_max": 1230},
+            ],
+        )
+
+        response = api_client.get("/api/v1/search/item-parts/", {"min_date": 1200, "max_date": 1250})
+
+        assert response.status_code == status.HTTP_200_OK
+        ids = {hit["id"] for hit in response.data["results"]}
+        assert {900001, 900003, 900005} <= ids
+        assert 900002 not in ids
+        assert 900004 not in ids
+
+        response = api_client.get(
+            "/api/v1/search/item-parts/",
+            {"min_date": 1200, "max_date": 1250, "at_most_or_least": "at most", "date_diff": 40},
+        )
+
+        # "At most" still keeps only records dated inside the first 40 years of the window.
+        ids = {hit["id"] for hit in response.data["results"]}
+        assert 900006 in ids
+        assert not {900001, 900003, 900005} & ids
+
 
 @pytest.mark.django_db
 class TestSearchFacetsAPI:
