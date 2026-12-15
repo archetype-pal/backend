@@ -1,7 +1,8 @@
 from django.db import transaction
 from rest_framework import serializers
 
-from apps.common.models import Date, Place
+from apps.common.models import Place
+from apps.common.serializers import OrderedDatesField, ProbableDatesManagementSerializer
 from apps.manuscripts.models import (
     CatalogueNumber,
     CurrentItem,
@@ -22,7 +23,6 @@ from .public import (
     BibliographicSourceSerializer,
     ImageTextDetailSerializer,
     MsDescAreaSerializer,
-    OrderedDatesField,
     RepositorySerializer,
 )
 
@@ -363,42 +363,6 @@ class ItemPartWorkspaceImageSerializer(serializers.ModelSerializer):
 
     def get_image_path(self, obj) -> str | None:
         return obj.image.name if obj.image else None
-
-
-class ProbableDatesManagementSerializer(serializers.ModelSerializer):
-    probable_dates = OrderedDatesField(
-        child_relation=serializers.PrimaryKeyRelatedField(queryset=Date.objects.all()), required=False
-    )
-
-    def validate_probable_dates(self, value: list[Date]) -> list[Date]:
-        if len({date.pk for date in value}) != len(value):
-            raise serializers.ValidationError("A probable date can be listed only once.")
-        return value
-
-    def validate(self, attrs):
-        attrs = super().validate(attrs)
-        record = self.instance
-        date = attrs["date"] if "date" in attrs else getattr(record, "date", None)
-        probable_dates = attrs.get("probable_dates", record.probable_dates.all() if record else [])
-        if date is not None and date in probable_dates:
-            raise serializers.ValidationError({"probable_dates": "A probable date cannot be the attributed date."})
-        return attrs
-
-    def create(self, validated_data):
-        probable_dates = validated_data.pop("probable_dates", None)
-        with transaction.atomic():
-            record = super().create(validated_data)
-            if probable_dates is not None:
-                record.probable_dates.set(probable_dates)
-        return record
-
-    def update(self, instance, validated_data):
-        probable_dates = validated_data.pop("probable_dates", None)
-        with transaction.atomic():
-            record = super().update(instance, validated_data)
-            if probable_dates is not None:
-                record.probable_dates.set(probable_dates)
-        return record
 
 
 class TextManagementSerializer(ProbableDatesManagementSerializer):

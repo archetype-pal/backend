@@ -4,6 +4,10 @@ from django.db import models
 class Scribe(models.Model):
     name = models.CharField(max_length=100)
     period = models.ForeignKey("common.Date", on_delete=models.PROTECT, null=True, blank=True)
+    probable_dates = models.ManyToManyField(
+        "common.Date", through="ScribeProbableDate", related_name="probable_for_scribes", blank=True
+    )
+    dating_notes = models.TextField(blank=True, default="", db_default="")
     scriptorium = models.ForeignKey(
         "common.Place", on_delete=models.SET_NULL, null=True, blank=True, related_name="scribes"
     )
@@ -52,6 +56,10 @@ class Hand(models.Model):
     # SET_NULL, not CASCADE: `common.Date` is a shared lookup row; deleting one
     # must not delete the Hands that reference it. Matches HistoricalItem.date.
     date = models.ForeignKey("common.Date", on_delete=models.SET_NULL, null=True, blank=True)
+    probable_dates = models.ManyToManyField(
+        "common.Date", through="HandProbableDate", related_name="probable_for_hands", blank=True
+    )
+    dating_notes = models.TextField(blank=True, default="", db_default="")
     place = models.ForeignKey("common.Place", on_delete=models.SET_NULL, null=True, blank=True, related_name="hands")
 
     item_part_images = models.ManyToManyField(
@@ -84,3 +92,21 @@ class HandDescription(models.Model):
 
     def __str__(self):
         return f"{self.source} - {self.hand}" if self.source_id else str(self.hand)
+
+
+class ScribeProbableDate(models.Model):
+    scribe = models.ForeignKey(Scribe, on_delete=models.CASCADE, related_name="probable_date_links")
+    date = models.ForeignKey("common.Date", on_delete=models.PROTECT, related_name="+")
+
+    class Meta:
+        verbose_name = "scribe probable date"
+        constraints = [models.UniqueConstraint(fields=["scribe", "date"], name="scribes_scribeprobabledate_unique")]
+
+
+class HandProbableDate(models.Model):
+    hand = models.ForeignKey(Hand, on_delete=models.CASCADE, related_name="probable_date_links")
+    date = models.ForeignKey("common.Date", on_delete=models.PROTECT, related_name="+")
+
+    class Meta:
+        verbose_name = "hand probable date"
+        constraints = [models.UniqueConstraint(fields=["hand", "date"], name="scribes_handprobabledate_unique")]
