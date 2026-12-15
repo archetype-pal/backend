@@ -26,15 +26,10 @@ DEFAULT_LABELS = {
         "en": "Archetype website tag line",
         "fr": "Archetype website tag line",
     },
-    "footerLine1": {
-        "en": "Footer first section",
-        "fr": "Pied de page, première section ",
-    },
-    "footerLine2": {
-        "en": "Footer second section",
-        "fr": "Pied de page, deuxième section ",
-    },
-    "footerBottomLine": {"en": "Built with Archetype.", "fr": "Construit avec Archetype."},
+    # An empty footer line is hidden.
+    "footerLine1": {"en": "", "fr": ""},
+    "footerLine2": {"en": "", "fr": ""},
+    "footerBottomLine": {"en": "", "fr": ""},
 }
 
 
