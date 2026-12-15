@@ -27,7 +27,7 @@ DEFAULT_LABELS_DE = {
     "siteTagline": "Archetype website tag line",
     "footerLine1": "Fußzeile, erster Abschnitt",
     "footerLine2": "Fußzeile, zweiter Abschnitt",
-    "footerBottomLine": "Fußzeile, unterer Abschnitt"
+    "footerBottomLine": "Erstellt mit Archetype."
 }
 
 

@@ -21,7 +21,7 @@ DEFAULT_LABELS = {
     "searchCategoryClauses": {"en": "Clauses", "fr": "Clauses"},
     "searchCategoryPeople": {"en": "People", "fr": "Personnes"},
     "searchCategoryPlaces": {"en": "Places", "fr": "Lieux"},
-    "siteTitle": {"en": "Models of Authority", "fr": "Models of Authority"},
+    "siteTitle": {"en": "Archetype", "fr": "Archetype"},
     "siteTagline": {
         "en": "Archetype website tag line",
         "fr": "Archetype website tag line",
@@ -34,18 +34,7 @@ DEFAULT_LABELS = {
         "en": "Footer second section",
         "fr": "Pied de page, deuxième section ",
     },
-    "footerBottomLine": {
-        "en": (
-            "©2015–17 Models of Authority. Some parts available under CC-BY licence. "
-            "All manuscript images are copyright of their respective repositories. "
-            "Website by DDH / KDL. Built with Archetype."
-        ),
-        "fr": (
-            "©2015–17 Models of Authority. Certaines parties sont disponibles sous licence CC-BY. "
-            "Toutes les images de manuscrits sont la propriété de leurs dépôts respectifs. "
-            "Site web par DDH / KDL. Construit avec Archetype."
-        ),
-    },
+    "footerBottomLine": {"en": "Built with Archetype.", "fr": "Construit avec Archetype."},
 }
 
 
