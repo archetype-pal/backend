@@ -11,6 +11,7 @@ from rest_framework.viewsets import ReadOnlyModelViewSet
 
 from apps.annotations.models import Graph
 from apps.common.serializers import validated_data
+from apps.common.services.site_labels import get_site_title
 from apps.common.viewsets import ActionSerializerMixin
 from apps.manuscripts.models import ImageText, ItemImage, ItemPart
 from apps.manuscripts.serializers.actions import TeiContentSerializer
@@ -118,6 +119,7 @@ class ImageTextViewSet(ReadOnlyModelViewSet):
             data_dpt_to_tei(obj.content or ""),
             title=f"{obj.get_type_display()} — {locus}",
             source_note=f"Archetype ImageText #{obj.pk}.",
+            site_title=get_site_title(),
         )
         return tei_attachment(document, f"imagetext-{obj.pk}.tei")
 
