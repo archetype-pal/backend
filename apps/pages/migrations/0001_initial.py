@@ -6,13 +6,12 @@ from django.db import migrations, models
 # plain placeholder — edit the real body text via the Pages backoffice UI.
 PLACEHOLDER_CONTENT = {"en": "<p>Content coming soon.</p>", "fr": "<p>Contenu à venir.</p>"}
 
-# `about-models-of-authority` is the site's canonical About URL — the frontend
-# footer links to it directly and there are no redirects. The two pages flagged
-# for quick links are the ones that footer column used to hardcode; "Search
-# Charters" is a static route, not a Page, so it has no row here.
+# The two pages flagged for quick links are the ones the frontend's footer column
+# used to hardcode; its search link is a static route, not a Page, so it has no
+# row here.
 LEGACY_ABOUT_PAGES = [
     {
-        "slug": "about-models-of-authority",
+        "slug": "about-the-project",
         "title": {"en": "About the Project", "fr": "À propos du projet"},
         "order": 1,
         "include_in_quick_link": True,

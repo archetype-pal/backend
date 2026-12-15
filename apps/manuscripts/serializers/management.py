@@ -31,7 +31,16 @@ class RepositoryManagementSerializer(RepositorySerializer):
     current_item_count = serializers.IntegerField(read_only=True)
 
     class Meta(RepositorySerializer.Meta):
-        fields = ["id", *RepositorySerializer.Meta.fields, "place_display", "type", "current_item_count"]
+        fields = [
+            "id",
+            *RepositorySerializer.Meta.fields,
+            "place_display",
+            "type",
+            "rights_statement",
+            "attribution",
+            "rights_notes",
+            "current_item_count",
+        ]
 
 
 class BibliographicSourceManagementSerializer(BibliographicSourceSerializer):
@@ -203,7 +212,17 @@ class ItemImageManagementSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ItemImage
-        fields = ["id", "item_part", "image", "locus", "tags", "texts", "annotation_count"]
+        fields = [
+            "id",
+            "item_part",
+            "image",
+            "locus",
+            "tags",
+            "rights_statement",
+            "attribution",
+            "texts",
+            "annotation_count",
+        ]
 
     def validate_item_part(self, value):
         image = self.instance
@@ -338,7 +357,7 @@ class ItemPartWorkspaceImageSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ItemImage
-        fields = ["id", "image", "image_path", "locus", "tags", "text_count"]
+        fields = ["id", "image", "image_path", "locus", "tags", "rights_statement", "attribution", "text_count"]
 
     def get_image_path(self, obj) -> str | None:
         return obj.image.name if obj.image else None

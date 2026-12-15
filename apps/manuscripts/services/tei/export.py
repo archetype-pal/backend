@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass, field
 
+from apps.common.services.site_labels import get_site_title
 from apps.manuscripts.models import ItemPart
 
 from .description import tei_description_body
@@ -53,6 +54,7 @@ def export_msdesc(part: ItemPart, *, published_only: bool) -> MsDescExport:
         fragments,
         title=part.display_label(),
         source_note=f"Archetype ItemPart #{part.pk}.",
+        site_title=get_site_title(),
         descriptions=descriptions,
     )
     return MsDescExport(document=document, malformed=malformed)

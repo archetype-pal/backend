@@ -111,6 +111,8 @@ class SearchCategoryWriteSerializer(StrictSerializer):
     enabled = serializers.BooleanField()
     visibleColumns = serializers.ListField(child=serializers.CharField())
     visibleFacets = serializers.ListField(child=serializers.CharField())
+    # Clauses only: which of a clause's texts the results show. Left out, both.
+    textDisplay = serializers.ChoiceField(choices=["transcription", "translation", "both"], required=False)
 
 
 HEX_COLOR_REGEX = r"^#[0-9a-fA-F]{6}$"
