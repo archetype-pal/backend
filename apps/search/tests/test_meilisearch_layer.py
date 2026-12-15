@@ -91,6 +91,7 @@ class TestApplyIndexSettings:
         index.update_searchable_attributes.assert_called_once()
         index.update_filterable_attributes.assert_called_once()
         index.update_pagination_settings.assert_called_once()
+        index.update_faceting_settings.assert_called_once_with({"maxValuesPerFacet": 1000})
         # Sorting works on the public attributes and their natural-order aliases.
         sortable = index.update_sortable_attributes.call_args.args[0]
         assert "shelfmark" in sortable

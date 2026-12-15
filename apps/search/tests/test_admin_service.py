@@ -43,6 +43,22 @@ def test_fan_out_indexes_count_the_documents_each_text_produces():
     assert stats["texts"]["db_count"] == 2
 
 
+def test_a_clause_in_both_of_an_images_texts_is_expected_once():
+    transcription = ImageTextFactory(
+        status=ImageText.Status.LIVE,
+        type=ImageText.Type.TRANSCRIPTION,
+        content='<p><seg type="address">Omnibus</seg></p>',
+    )
+    ImageTextFactory(
+        item_image=transcription.item_image,
+        status=ImageText.Status.LIVE,
+        type=ImageText.Type.TRANSLATION,
+        content='<p><seg type="address">To all</seg><seg type="dating">At Perth</seg></p>',
+    )
+
+    assert _stats({IndexType.CLAUSES: 2})["clauses"]["in_sync"] is True
+
+
 def test_one_to_one_indexes_count_rows():
     ItemPartFactory.create_batch(2)
 

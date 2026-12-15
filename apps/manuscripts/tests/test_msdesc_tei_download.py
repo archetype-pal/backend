@@ -11,6 +11,7 @@ import xml.etree.ElementTree as ET
 
 import pytest
 
+from apps.common.models import SiteLabel
 from apps.manuscripts.models import MsDescArea
 from apps.manuscripts.services.tei.document import wrap_msdesc_document
 from apps.manuscripts.tests.factories import ItemPartFactory, MsDescAreaFactory
@@ -138,6 +139,15 @@ class TestPublicMsDescTeiDownload:
         assert _area_order(root) == ["physDesc"]
         title = root.find(f"{NS}teiHeader/{NS}fileDesc/{NS}titleStmt/{NS}title")
         assert title is not None and title.text == area.item_part.display_label()
+
+    def test_download_names_the_site_it_came_from(self, api_client):
+        SiteLabel.objects.update_or_create(key=SiteLabel.Key.SITE_TITLE, defaults={"value": {"en": "My Project"}})
+        area = MsDescAreaFactory(area=MsDescArea.Area.PHYS_DESC, content=PHYS_DESC, is_published=True)
+
+        root = _parse(api_client.get(_public_url(area.item_part_id)).content.decode())
+
+        note = root.find(f"{NS}teiHeader/{NS}fileDesc/{NS}publicationStmt/{NS}p")
+        assert note is not None and note.text == "Archetype — My Project"
 
     @pytest.mark.parametrize("client_fixture", ["api_client", "management_client"])
     def test_unpublished_area_never_reaches_the_public_download(self, request, client_fixture):

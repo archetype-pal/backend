@@ -88,6 +88,21 @@ class TestSearchListAPI:
         ids = [hit["id"] for hit in response.data["results"] if hit["id"] in {900101, 900102}]
         assert ids == [900102, 900101]
 
+    def test_hands_sort_by_their_manuscripts_date(self, api_client, meilisearch_indexes):
+        _seed_documents(
+            IndexType.HANDS,
+            [{"id": 900201, "manuscript_date_min": 1190}, {"id": 900202, "manuscript_date_min": 1110}],
+        )
+
+        response = api_client.get(
+            "/api/v1/search/hands/",
+            {"ordering": "manuscript_date_min", "manuscript_date_min__min": 1110, "manuscript_date_min__max": 1190},
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        ids = [hit["id"] for hit in response.data["results"] if hit["id"] in {900201, 900202}]
+        assert ids == [900202, 900201]
+
     def test_list_accepts_selected_facets(self, api_client, meilisearch_indexes):
         response = api_client.get(
             "/api/v1/search/item-parts/",
@@ -179,6 +194,18 @@ class TestSearchFacetsAPI:
         assert isinstance(response.data["ordering"], dict)
         assert "current" in response.data["ordering"]
         assert "options" in response.data["ordering"]
+
+    def test_the_date_facet_counts_every_year_of_more_than_a_hundred(self, api_client, meilisearch_indexes):
+        years = range(1100, 1250)
+        _seed_documents(
+            IndexType.ITEM_IMAGES,
+            [{"id": 910000 + year, "date_min": year, "date_max": year} for year in years],
+        )
+
+        response = api_client.get("/api/v1/search/item-images/facets/", {"facets": "date_min"})
+
+        assert response.status_code == status.HTTP_200_OK
+        assert {str(year) for year in years} <= set(response.data["facetDistribution"]["date_min"])
 
     def test_facets_accepts_query_params(self, api_client, meilisearch_indexes):
         response = api_client.get(

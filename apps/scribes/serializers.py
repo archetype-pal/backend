@@ -1,17 +1,10 @@
-from django.db import transaction
 from rest_framework import serializers
 
-from apps.common.models import Date
+from apps.common.serializers import OrderedDatesField, ProbableDatesManagementSerializer
 from apps.symbols_structure.models import Allograph
 
 from .models import Hand, HandDescription, Scribe, Script
 from .services import get_scribe_idiographs
-
-
-class DatesByWeightField(serializers.ManyRelatedField):
-    def to_representation(self, iterable):
-        dates = sorted(iterable, key=lambda date: (date.min_weight, date.max_weight, date.date, date.pk))
-        return super().to_representation(dates)
 
 
 class HandDescriptionSerializer(serializers.ModelSerializer):
@@ -31,7 +24,7 @@ class IdiographSerializer(serializers.ModelSerializer):
 
 
 class PublicDatingSerializer(serializers.ModelSerializer):
-    probable_dates = DatesByWeightField(child_relation=serializers.StringRelatedField(), read_only=True)
+    probable_dates = OrderedDatesField(child_relation=serializers.StringRelatedField(), read_only=True)
 
     def get_fields(self):
         fields = super().get_fields()
@@ -94,43 +87,6 @@ class ScriptManagementSerializer(serializers.ModelSerializer):
     class Meta:
         model = Script
         fields = ["id", "name"]
-
-
-class ProbableDatesManagementSerializer(serializers.ModelSerializer):
-    attributed_date_field = "date"
-    probable_dates = DatesByWeightField(
-        child_relation=serializers.PrimaryKeyRelatedField(queryset=Date.objects.all()), required=False
-    )
-
-    def validate(self, attrs):
-        attrs = super().validate(attrs)
-        if "probable_dates" in attrs:
-            probable_dates = attrs["probable_dates"]
-            if len({date.pk for date in probable_dates}) < len(probable_dates):
-                raise serializers.ValidationError({"probable_dates": "A probable date can be listed only once."})
-        else:
-            probable_dates = list(self.instance.probable_dates.all()) if self.instance else []
-        name = self.attributed_date_field
-        attributed_date = attrs[name] if name in attrs else getattr(self.instance, name, None)
-        if attributed_date is not None and attributed_date in probable_dates:
-            raise serializers.ValidationError({"probable_dates": "A probable date cannot be the attributed date."})
-        return attrs
-
-    def create(self, validated_data):
-        probable_dates = validated_data.pop("probable_dates", None)
-        with transaction.atomic():
-            instance = super().create(validated_data)
-            if probable_dates is not None:
-                instance.probable_dates.set(probable_dates)
-        return instance
-
-    def update(self, instance, validated_data):
-        probable_dates = validated_data.pop("probable_dates", None)
-        with transaction.atomic():
-            instance = super().update(instance, validated_data)
-            if probable_dates is not None:
-                instance.probable_dates.set(probable_dates)
-        return instance
 
 
 class ScribeManagementSerializer(ProbableDatesManagementSerializer):
