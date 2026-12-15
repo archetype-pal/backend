@@ -251,9 +251,7 @@ tests in `test_parsers.py`, `test_meilisearch_layer.py` and
 - **A second date on two indexes.** `hands` also carries its manuscript's
   date (`manuscript_date`, `manuscript_date_min`, `manuscript_date_max`) and
   `graphs` its hand's date (`hand_date`, `hand_date_min`, `hand_date_max`).
-  `graphs` also sorts by its hand's date. `hands` does not sort by its
-  manuscript's date yet: the frontend lists every sortable field, and that
-  date has no name there until the dates are named.
+  Both indexes also sort by that second date.
   The date window parameters prefixed with the field
   (`hand_date__min_date`, `hand_date__max_date`, …) compile to that
   triple's bounds and are dropped on indexes without it.

@@ -338,6 +338,8 @@ INDEX_REGISTRY: dict[IndexType, IndexRegistration] = {
             "catalogue_numbers",
             "date_min",
             "date_max",
+            "manuscript_date_min",
+            "manuscript_date_max",
         ],
         sort_aliases=_SHELFMARK_SORT,
         default_facet_attributes=["repository_city", "repository_name", "place", "date_min", "date_max"],
