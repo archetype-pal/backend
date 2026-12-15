@@ -2,8 +2,8 @@ from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
 import pytest
 
-BEFORE = [("manuscripts", "0039_historicalitemprobabledate")]
-AFTER = [("manuscripts", "0040_link_probable_text_dates")]
+BEFORE = [("manuscripts", "0040_historicalitemprobabledate")]
+AFTER = [("manuscripts", "0041_link_probable_text_dates")]
 
 
 def _migrate(targets):

@@ -30,7 +30,7 @@ def link_probable_text_dates(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('manuscripts', '0039_historicalitemprobabledate'),
+        ('manuscripts', '0040_historicalitemprobabledate'),
     ]
 
     operations = [
