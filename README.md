@@ -72,6 +72,12 @@ The infrastructure repo's `env_file.example` is the full deployment env. Before 
 - [`docs/tei-backup-migration.md`](docs/tei-backup-migration.md) and [`docs/postgresql-18-upgrade.md`](docs/postgresql-18-upgrade.md) — one-off procedures.
 - Deployment, backup and runtime incidents: the [infrastructure repo](https://github.com/archetype-pal/infrastructure) (`docs/` there).
 
+## Acknowledgements
+
+The DigiPal project runs on the [Archetype 3](https://archetype-pal.ink/) platform which was developed in collaboration between the University of Glasgow, and [AOROC](https://archeo.ens.fr/) at the [École Pratique des Hautes Études – Université PSL](https://www.ephe.psl.eu/) / [Biblissima+](https://projet.biblissima.fr) (Paris, France). Biblissima+ receives funding from the French state managed by the [Agence Nationale de Recherche](http://anr.fr/) under the Programme d’investissements d’avenir (France 2030), under grant no. ANR-21-ESRE-0005.
+
+The DigiPal project (Archetype versions 1 and 2) was originally developed at the [Department of Digital Humanities](http://www.kcl.ac.uk/ddh) at King's College London and was funded by the [European Research Council](http://erc.europa.eu/) (ERC) as part of the European Union [Seventh Framework Programme (FP7)](http://cordis.europa.eu/fp7/home_en.html) under [grant agreement n° 263751](http://cordis.europa.eu/projects/rcn/96097_en.html). The DigiPal project ran from 2010 to 2014. From 2014–2025, the site was hosted and maintained by the King's Department of Digital Humanities, then the King's Digital Lab under a Service Level Agreement.
+
 ## License
 
 Licensed under the [GNU Affero General Public License v3.0](LICENSE).
