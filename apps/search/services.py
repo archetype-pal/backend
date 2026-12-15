@@ -68,8 +68,10 @@ SUGGEST_SNIPPET_CROP_WORDS = 24
 SUGGEST_LABEL_FIELDS = ("display_label", "shelfmark", "name", "allograph", "locus")
 
 
-def _indexes_full_text(index_type: IndexType) -> bool:
-    return "content" in get_registration(index_type).searchable_attributes
+def _snippet_fields(index_type: IndexType) -> list[str]:
+    """The full-text attributes a suggestion may quote; empty on an index with none."""
+    searchable = get_registration(index_type).searchable_attributes
+    return [field for field in ("content", "translation") if field in searchable]
 
 
 def _hit_label(hit: dict) -> str:
@@ -78,10 +80,10 @@ def _hit_label(hit: dict) -> str:
     return next((label for label in labels if label), "")
 
 
-def _highlighted_snippet(hit: dict) -> str | None:
+def _highlighted_snippet(hit: dict, fields: list[str]) -> str | None:
     formatted = hit.get("_formatted")
-    snippet = formatted.get("content") if isinstance(formatted, dict) else None
-    return snippet if isinstance(snippet, str) and HIGHLIGHT_PRE_TAG in snippet else None
+    snippets = [formatted.get(field) for field in fields] if isinstance(formatted, dict) else []
+    return next((text for text in snippets if isinstance(text, str) and HIGHLIGHT_PRE_TAG in text), None)
 
 
 class SearchService:
@@ -133,30 +135,30 @@ class SearchService:
 
         specs: list[tuple[IndexType, SearchQuery]] = []
         for index_type in index_types:
-            full_text = _indexes_full_text(index_type)
+            snippet_fields = _snippet_fields(index_type)
             specs.append(
                 (
                     index_type,
                     SearchQuery(
                         q=normalized_q,
                         limit=per_type_limit,
-                        attributes_to_retrieve=["id", *SUGGEST_LABEL_FIELDS, *(["content"] if full_text else [])],
-                        attributes_to_crop=["content"] if full_text else [],
-                        crop_length=SUGGEST_SNIPPET_CROP_WORDS if full_text else None,
+                        attributes_to_retrieve=["id", *SUGGEST_LABEL_FIELDS, *snippet_fields],
+                        attributes_to_crop=snippet_fields,
+                        crop_length=SUGGEST_SNIPPET_CROP_WORDS if snippet_fields else None,
                     ),
                 )
             )
 
         suggestions: dict[str, list[dict[str, str | int | float]]] = {}
         for index_type, result in self._reader.multi_search(specs):
-            full_text = _indexes_full_text(index_type)
+            snippet_fields = _snippet_fields(index_type)
             items: dict[str, dict[str, str | int | float]] = {}  # by label, so duplicates collapse
             for hit in result.hits:
                 label = _hit_label(hit) if isinstance(hit, dict) else ""
                 if not label or label in items:
                     continue
                 items[label] = {"id": str(hit.get("id", label)), "label": label}
-                if full_text and (snippet := _highlighted_snippet(hit)):
+                if snippet := _highlighted_snippet(hit, snippet_fields):
                     items[label]["snippet"] = snippet
                 if len(items) >= per_type_limit:
                     break
