@@ -3,7 +3,7 @@ from typing import cast
 
 from rest_framework import serializers
 
-from apps.common.models import Date
+from apps.common.serializers import OrderedDatesField
 from apps.manuscripts.models import (
     BibliographicSource,
     CatalogueNumber,
@@ -20,15 +20,6 @@ from apps.manuscripts.models import (
     TextItemPart,
 )
 from apps.manuscripts.services.rights import resolve
-
-
-def date_order(date: Date) -> tuple[int, int, str, int]:
-    return (date.min_weight, date.max_weight, date.date, date.pk)
-
-
-class OrderedDatesField(serializers.ManyRelatedField):
-    def to_representation(self, iterable):
-        return super().to_representation(sorted(iterable, key=date_order))
 
 
 class RepositorySerializer(serializers.ModelSerializer):
