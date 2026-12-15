@@ -38,10 +38,10 @@ class Repository(models.Model):
 
     # The copyright notice for this repository's images: `attribution` is the text shown with
     # them, `rights_statement` the licence or rights page (a URI, as IIIF Presentation 3.0 requires).
-    rights_statement = models.URLField(blank=True, default="")
-    attribution = models.CharField(max_length=255, blank=True, default="")
+    rights_statement = models.URLField(blank=True, default="", db_default="")
+    attribution = models.CharField(max_length=255, blank=True, default="", db_default="")
     # Staff-only: who was asked, when, and what they answered.
-    rights_notes = models.TextField(blank=True, default="")
+    rights_notes = models.TextField(blank=True, default="", db_default="")
 
     def __str__(self):
         return self.label
@@ -259,8 +259,8 @@ class ItemImage(models.Model):
     tags = django_tagulous.models.TagField(force_lowercase=True, blank=True)
     # Only for an image whose terms differ from its repository's; empty inherits them
     # (`services.rights.resolve`).
-    rights_statement = models.URLField(blank=True, default="")
-    attribution = models.CharField(max_length=255, blank=True, default="")
+    rights_statement = models.URLField(blank=True, default="", db_default="")
+    attribution = models.CharField(max_length=255, blank=True, default="", db_default="")
 
     class Meta:
         ordering = ["item_part", "locus"]

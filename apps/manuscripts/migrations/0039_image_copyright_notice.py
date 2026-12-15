@@ -13,26 +13,26 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='itemimage',
             name='attribution',
-            field=models.CharField(blank=True, default='', max_length=255),
+            field=models.CharField(blank=True, db_default='', default='', max_length=255),
         ),
         migrations.AddField(
             model_name='itemimage',
             name='rights_statement',
-            field=models.URLField(blank=True, default=''),
+            field=models.URLField(blank=True, db_default='', default=''),
         ),
         migrations.AddField(
             model_name='repository',
             name='attribution',
-            field=models.CharField(blank=True, default='', max_length=255),
+            field=models.CharField(blank=True, db_default='', default='', max_length=255),
         ),
         migrations.AddField(
             model_name='repository',
             name='rights_notes',
-            field=models.TextField(blank=True, default=''),
+            field=models.TextField(blank=True, db_default='', default=''),
         ),
         migrations.AddField(
             model_name='repository',
             name='rights_statement',
-            field=models.URLField(blank=True, default=''),
+            field=models.URLField(blank=True, db_default='', default=''),
         ),
     ]
