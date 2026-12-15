@@ -350,6 +350,12 @@ paths:
           required: false
           schema:
             type: boolean
+        - name: keyword
+          in: query
+          description: The slug of one of the publication's tags, e.g. `describing-handwriting`.
+          required: false
+          schema:
+            type: string
       responses:
         200:
           description: No response body
@@ -827,6 +833,14 @@ components:
         created_at:
           type: string
           format: date-time
+    publicationTag:
+      type: object
+      properties:
+        name:
+          type: string
+        slug:
+          type: string
+          description: Pass it as `keyword` to list the publications that share the tag.
     publicationListItem:
       type: object
       properties:
@@ -843,6 +857,13 @@ components:
               type: integer
             name:
               type: string
+        keywords:
+          type: string
+          description: The tag names as one comma-separated string.
+        tags:
+          type: array
+          items:
+            $ref: '#/components/schemas/publicationTag'
         number_of_comments:
           type: integer
         published_at:
@@ -866,6 +887,13 @@ components:
               type: integer
             name:
               type: string
+        keywords:
+          type: string
+          description: The tag names as one comma-separated string.
+        tags:
+          type: array
+          items:
+            $ref: '#/components/schemas/publicationTag'
         number_of_comments:
           type: integer
         published_at:

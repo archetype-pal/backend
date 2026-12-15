@@ -15,7 +15,7 @@ from apps.common.viewsets import (
     ManagementViewSet,
 )
 
-from .filters import EscapedTextSearchFilter
+from .filters import EscapedTextSearchFilter, PublicationFilterSet
 from .models import CarouselItem, Comment, Event, Partner, Publication
 from .serializers import (
     CarouselItemManagementSerializer,
@@ -78,7 +78,7 @@ class PublicationViewSet(ActionSerializerMixin, ReadOnlyModelViewSet):
     serializer_class = PublicationDetailSerializer
 
     filter_backends = [filters.DjangoFilterBackend]
-    filterset_fields = ["is_blog_post", "is_news", "is_featured"]
+    filterset_class = PublicationFilterSet
     action_serializer_classes = {"list": PublicationListSerializer}
 
     def get_queryset(self):
