@@ -162,6 +162,8 @@ def test_sort_parsing(params, expected):
         (IndexType.CLAUSES, "status"),
         (IndexType.PEOPLE, "status"),
         (IndexType.PLACES, "status"),
+        *[(index, "locus") for index in (IndexType.ITEM_IMAGES, IndexType.TEXTS, IndexType.CLAUSES)],
+        *[(index, a) for index in (IndexType.PEOPLE, IndexType.PLACES) for a in ("name", "locus")],
     ],
 )
 def test_every_column_with_a_sort_button_is_sortable(index_type, attribute):
