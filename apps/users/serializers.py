@@ -1,5 +1,5 @@
-from django.contrib.auth import get_user_model
-from django.contrib.auth.hashers import make_password
+from django.contrib.auth import get_user_model, password_validation
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from rest_framework import serializers
 from rest_framework.authtoken.models import Token
@@ -52,17 +52,22 @@ class UserWriteManagementSerializer(serializers.ModelSerializer):
             "password",
         ]
 
-    def validate_password(self, value):
-        if value:
-            return make_password(value)
-        return value
+    def validate(self, attrs):
+        password = attrs.get("password")
+        if password:
+            current = {field: getattr(self.instance, field) for field in self.Meta.fields} if self.instance else {}
+            candidate = User(**{**current, **attrs, "password": ""})
+            try:
+                password_validation.validate_password(password, user=candidate)
+            except DjangoValidationError as exc:
+                raise serializers.ValidationError({"password": list(exc.messages)}) from exc
+        return attrs
 
     def create(self, validated_data):
-        # `password` is already hashed by validate_password; set it directly.
         password = validated_data.pop("password", None)
         user = User(**validated_data)
         if password:
-            user.password = password
+            user.set_password(password)
         else:
             user.set_unusable_password()
         user.save()
@@ -76,7 +81,7 @@ class UserWriteManagementSerializer(serializers.ModelSerializer):
             setattr(instance, attr, value)
         update_fields = [*validated_data]
         if password:
-            instance.password = password
+            instance.set_password(password)
             update_fields.append("password")
         instance.save(update_fields=update_fields)
         if password or not instance.is_active or not was_active:
