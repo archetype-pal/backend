@@ -2,7 +2,7 @@
 
 from django.db.models import Count, OuterRef, Prefetch, QuerySet, Subquery
 
-from apps.manuscripts.models import HistoricalItem, ItemImage, ItemPart
+from apps.manuscripts.models import HistoricalItem, ItemImage, ItemPart, TextItemPart
 
 
 def optimize_historical_item_management_queryset(
@@ -27,12 +27,18 @@ def optimize_historical_item_management_queryset(
         parts = ItemPart.objects.select_related("current_item__repository").prefetch_related(
             Prefetch("images", queryset=ItemImage.objects.annotate(text_count=Count("texts")).prefetch_related("tags")),
             "msdesc_areas",
+            Prefetch(
+                "text_links",
+                queryset=TextItemPart.objects.select_related("text__date", "copy_date").prefetch_related(
+                    "text__probable_dates"
+                ),
+            ),
         )
         return queryset.select_related("date", "format").prefetch_related(
+            "probable_dates",
             "catalogue_numbers__catalogue",
             "descriptions__source",
             "origins__place",
-            "date_assessments",
             Prefetch("itempart_set", queryset=parts),
         )
     return queryset

@@ -8,7 +8,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('manuscripts', '0036_reproduction_rights'),
+        ('manuscripts', '0035_historicalitemorigin'),
         ('ml', '0002_evaluationrun'),
         ('vision', '0003_handsimilarity'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),

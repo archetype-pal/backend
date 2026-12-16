@@ -11,7 +11,11 @@ paths:
         `language__empty=true`); `qb` takes a base64url-encoded query-builder tree whose leaf
         operators are `is`, `is_not`, `contains`, `starts_with`, `is_empty`, `is_not_empty`,
         `gte`, `lte` and `between` (`gt` / `lt` are accepted as `gte` / `lte`). Sort attributes
-        are the public names listed by `…/meta/`; `shelfmark` sorts in natural order.
+        are the public names listed by `…/meta/`; `shelfmark` sorts in natural order, as does
+        `locus` on `item-parts`, where parts of one shelfmark then follow in locus order. The date
+        window (`min_date`, `max_date`, `at_most_or_least`, `date_diff`) applies to `date_min` /
+        `date_max`; prefixed with another date field and `__` it applies to that date
+        (`hand_date__min_date=900` on graphs, `manuscript_date__min_date=1100` on hands).
       parameters:
         - $ref: '#/components/parameters/IndexType'
         - name: q
@@ -283,21 +287,27 @@ components:
     MinDate:
       name: min_date
       in: query
-      description: Start of the date window (a year, e.g. 1200). Ignored on indexes without `date_min`.
+      description: >-
+        Start of the date window (a year, e.g. 1200). A record is kept when its years overlap the
+        window, so its `date_max` is this year or later. Ignored on indexes without `date_max`.
       required: false
       schema:
         type: integer
     MaxDate:
       name: max_date
       in: query
-      description: End of the date window (a year, e.g. 1300). Ignored on indexes without `date_max`.
+      description: >-
+        End of the date window (a year, e.g. 1300). A record is kept when its years overlap the
+        window, so its `date_min` is this year or earlier. Ignored on indexes without `date_min`.
       required: false
       schema:
         type: integer
     AtMostOrLeast:
       name: at_most_or_least
       in: query
-      description: With `min_date` and `date_diff`, constrain `date_max` to at most / at least `min_date + date_diff`.
+      description: >-
+        With `min_date` and `date_diff`. `at most` keeps only records dated between `min_date` and
+        `min_date + date_diff`; `at least` keeps records whose `date_max` is `min_date + date_diff` or later.
       required: false
       schema:
         type: string

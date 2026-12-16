@@ -12,3 +12,9 @@ def upsert_site_labels(labels: dict[str, Any]) -> None:
     with transaction.atomic():
         for key, value in labels.items():
             SiteLabel.objects.update_or_create(key=key, defaults={"value": value})
+
+
+def get_site_title() -> str:
+    """The English site title, for output that names the site outside the frontend's locales."""
+    row = SiteLabel.objects.filter(key=SiteLabel.Key.SITE_TITLE).first()
+    return (row and row.value.get("en", "").strip()) or "Archetype"

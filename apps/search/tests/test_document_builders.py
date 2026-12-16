@@ -6,6 +6,8 @@ test_annotation_id_documents.py; `test_registry_drift.py` checks that every
 registered attribute is emitted by every builder.
 """
 
+import json
+
 import pytest
 
 from apps.manuscripts.tests.factories import image_text, text_region
@@ -31,7 +33,7 @@ def test_item_part_builder_emits_minimal_doc():
 
     repo = RepositoryFactory(name="Test Repo", place=PlaceFactory(name="Glasgow"))
     ci = CurrentItemFactory(repository=repo, shelfmark="MS 1")
-    hi = HistoricalItemFactory(type="Charter")
+    hi = HistoricalItemFactory(type="charter")
     part = ItemPartFactory(historical_item=hi, current_item=ci)
 
     doc = build_item_part_document(part)
@@ -44,6 +46,44 @@ def test_item_part_builder_emits_minimal_doc():
     assert doc["number_of_images"] == 0
     assert doc["image_availability"] == "Without images"
     assert "display_label" in doc
+
+
+@pytest.mark.django_db
+def test_item_part_builder_lists_its_descriptions_as_plain_text_in_order():
+    from apps.manuscripts.tests.factories import HistoricalItemDescriptionFactory, ItemPartFactory
+
+    part = ItemPartFactory()
+    HistoricalItemDescriptionFactory(
+        historical_item=part.historical_item, source__label="G.", content="<p>Psalter &amp; prayers</p>"
+    )
+    HistoricalItemDescriptionFactory(
+        historical_item=part.historical_item, source__label="S.", content="<p>Bond <em>1878</em></p>"
+    )
+
+    doc = build_item_part_document(part)
+
+    assert doc["description"] == ["Psalter & prayers", "Bond 1878"]
+    assert doc["description_source"] == "G."
+
+
+@pytest.mark.django_db
+def test_item_part_builder_skips_descriptions_without_text():
+    from apps.manuscripts.tests.factories import HistoricalItemDescriptionFactory, ItemPartFactory
+
+    part = ItemPartFactory()
+    HistoricalItemDescriptionFactory(historical_item=part.historical_item, source__label="DigiPal", content="<p> </p>")
+    HistoricalItemDescriptionFactory(historical_item=part.historical_item, source__label="G.", content="Gospels")
+
+    blank = ItemPartFactory()
+    HistoricalItemDescriptionFactory(historical_item=blank.historical_item, content="<p></p>")
+
+    doc = build_item_part_document(part)
+    blank_doc = build_item_part_document(blank)
+
+    assert doc["description"] == ["Gospels"]
+    assert doc["description_source"] == "G."
+    assert "description" not in blank_doc
+    assert "description_source" not in blank_doc
 
 
 @pytest.mark.django_db
@@ -148,6 +188,55 @@ def test_hand_builder_emits_minimal_doc():
     # The hand's own date, as the string and the numeric bounds the date window filters on.
     assert doc["date"] == hand.date.date
     assert (doc["date_min"], doc["date_max"]) == (hand.date.min_weight, hand.date.max_weight)
+
+
+@pytest.mark.django_db
+def test_hand_builder_carries_its_manuscripts_date_beside_its_own():
+    from apps.common.tests.factories import DateFactory
+    from apps.manuscripts.tests.factories import HistoricalItemFactory, ItemPartFactory
+    from apps.scribes.tests.factories import HandFactory
+
+    manuscript_date = DateFactory(date="1165 X 1171", min_weight=1165, max_weight=1171)
+    hand = HandFactory(
+        item_part=ItemPartFactory(historical_item=HistoricalItemFactory(date=manuscript_date)),
+        date=DateFactory(date="s. xii", min_weight=1100, max_weight=1199),
+    )
+
+    doc = build_hand_document(hand)
+
+    assert (doc["date"], doc["date_min"], doc["date_max"]) == ("s. xii", 1100, 1199)
+    assert (doc["manuscript_date"], doc["manuscript_date_min"], doc["manuscript_date_max"]) == (
+        "1165 X 1171",
+        1165,
+        1171,
+    )
+
+
+@pytest.mark.django_db
+def test_graph_builder_carries_its_hands_date_beside_the_manuscripts():
+    from apps.annotations.tests.factories import GraphFactory
+    from apps.common.tests.factories import DateFactory
+    from apps.manuscripts.tests.factories import HistoricalItemFactory, ItemImageFactory, ItemPartFactory
+    from apps.scribes.tests.factories import HandFactory
+
+    manuscript_date = DateFactory(date="1189 X 1195", min_weight=1189, max_weight=1195)
+    part = ItemPartFactory(historical_item=HistoricalItemFactory(date=manuscript_date))
+    hand = HandFactory(item_part=part, date=DateFactory(date="s. xii ex.", min_weight=1180, max_weight=1200))
+    graph = GraphFactory(item_image=ItemImageFactory(item_part=part), hand=hand)
+
+    doc = build_graph_document(graph)
+
+    assert (doc["date"], doc["date_min"], doc["date_max"]) == ("1189 X 1195", 1189, 1195)
+    assert (doc["hand_date"], doc["hand_date_min"], doc["hand_date_max"]) == ("s. xii ex.", 1180, 1200)
+
+
+@pytest.mark.django_db
+def test_hand_builder_leaves_out_the_internal_note():
+    from apps.scribes.tests.factories import HandFactory
+
+    doc = build_hand_document(HandFactory(internal_note="Staff only remark."))
+
+    assert "Staff only remark." not in json.dumps(doc)
 
 
 @pytest.mark.django_db
@@ -305,7 +394,7 @@ def test_graph_builder_emits_sortable_manuscript_context():
     repo = RepositoryFactory(label="NRS", place=PlaceFactory(name="Edinburgh"))
     ci = CurrentItemFactory(repository=repo, shelfmark="GD55/44")
     date = DateFactory(date="1189 X 1195", min_weight=1189, max_weight=1195)
-    hi = HistoricalItemFactory(type="Charter", date=date)
+    hi = HistoricalItemFactory(type="charter", date=date)
     part = ItemPartFactory(current_item=ci, historical_item=hi)
     img = ItemImageFactory(item_part=part, locus="dorse")
     scribe = ScribeFactory(name="Scribe of Melrose")
@@ -435,6 +524,26 @@ def test_builders_emit_the_shelfmark_sort_key():
     for doc in (build_item_part_document(part), build_item_image_document(image), build_hand_document(hand)):
         assert doc["shelfmark"] == "MS 2"
         assert doc["shelfmark_sort"] == natural_sort_key("MS 2")
+
+
+@pytest.mark.django_db
+def test_item_part_builder_emits_the_part_locus_and_its_sort_key():
+    from apps.manuscripts.tests.factories import ItemPartFactory
+
+    doc = build_item_part_document(ItemPartFactory(current_item_locus=" fols. 119–200 "))
+
+    assert doc["locus"] == "fols. 119–200"
+    assert doc["locus_sort"] == natural_sort_key("fols. 119–200")
+
+
+@pytest.mark.django_db
+def test_item_part_builder_drops_a_blank_locus():
+    from apps.manuscripts.tests.factories import ItemPartFactory
+
+    doc = build_item_part_document(ItemPartFactory(current_item_locus="  "))
+
+    assert "locus" not in doc
+    assert "locus_sort" not in doc
 
 
 @pytest.mark.django_db

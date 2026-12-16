@@ -11,7 +11,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ('annotations', '0012_graph_kind_required_and_closed'),
-        ('manuscripts', '0036_reproduction_rights'),
+        ('manuscripts', '0035_historicalitemorigin'),
         ('ml', '0001_initial'),
         ('scribes', '0010_alter_hand_date_alter_hand_item_part_images'),
         ('symbols_structure', '0008_allographposition_allograph_positions_and_more'),

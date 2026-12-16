@@ -1,10 +1,14 @@
 """Management (backoffice) list behaviour for Scribe."""
 
+from typing import cast
+
 import pytest
 
-from apps.common.tests.factories import PlaceFactory
+from apps.common.models import Date
+from apps.common.tests.factories import DateFactory, PlaceFactory
 from apps.common.tests.query_counts import assert_query_count_constant
-from apps.scribes.tests.factories import HandFactory, ScribeFactory
+from apps.scribes.models import Scribe
+from apps.scribes.tests.factories import HandFactory, ScribeFactory, dates_with_labels_out_of_year_order
 
 
 @pytest.mark.django_db
@@ -53,3 +57,55 @@ class TestScribeManagementViewSet:
         response = management_client.post(self.url, {"name": "Fresh scribe"}, format="json")
         assert response.status_code == 201
         assert response.json()["hand_count"] == 0
+
+    def test_probable_dates_and_dating_notes_are_saved_and_listed_by_their_years(self, management_client):
+        scribe = ScribeFactory()
+        early, middle, late = dates_with_labels_out_of_year_order()
+
+        response = management_client.patch(
+            f"{self.url}{scribe.id}/",
+            {"probable_dates": [late.pk, early.pk, middle.pk], "dating_notes": "Witnessed charters in the 1150s."},
+            format="json",
+        )
+
+        assert response.status_code == 200, response.json()
+        assert response.json()["probable_dates"] == [early.pk, middle.pk, late.pk]
+        detail = management_client.get(f"{self.url}{scribe.id}/").json()
+        assert (detail["probable_dates"], detail["dating_notes"]) == (
+            [early.pk, middle.pk, late.pk],
+            "Witnessed charters in the 1150s.",
+        )
+
+    def test_a_probable_date_is_listed_once_and_never_as_the_period(self, management_client):
+        scribe = ScribeFactory()
+        other = DateFactory()
+
+        twice = management_client.patch(
+            f"{self.url}{scribe.id}/", {"probable_dates": [other.pk, other.pk]}, format="json"
+        )
+        assert twice.status_code == 400
+        assert twice.json() == {"probable_dates": ["A probable date can be listed only once."]}
+
+        as_period = management_client.patch(
+            f"{self.url}{scribe.id}/", {"probable_dates": [scribe.period_id]}, format="json"
+        )
+        assert as_period.status_code == 400
+        assert as_period.json() == {"probable_dates": ["A probable date cannot be the attributed date."]}
+        assert not scribe.probable_dates.exists()
+
+    def test_a_date_that_is_still_a_probable_date_cannot_be_deleted(self, management_client):
+        date = DateFactory()
+        ScribeFactory().probable_dates.add(date)
+
+        response = management_client.delete(f"/api/v1/management/common/dates/{date.pk}/")
+
+        assert response.status_code == 409
+        assert response.json()["detail"] == "Cannot delete: still referenced by 1 scribe probable date."
+        assert Date.objects.filter(pk=date.pk).exists()
+
+    def test_list_query_count_does_not_grow_with_probable_dates(self, management_client):
+        def add_scribes(n: int) -> None:
+            for _ in range(n):
+                cast(Scribe, ScribeFactory()).probable_dates.add(*DateFactory.create_batch(2))
+
+        assert_query_count_constant(management_client, self.url, add_scribes)

@@ -2,6 +2,7 @@ from typing import cast
 
 from rest_framework import serializers
 
+from apps.common.serializers import OrderedDatesField
 from apps.manuscripts.models import (
     BibliographicSource,
     CatalogueNumber,
@@ -14,7 +15,10 @@ from apps.manuscripts.models import (
     ItemPart,
     MsDescArea,
     Repository,
+    Text,
+    TextItemPart,
 )
+from apps.manuscripts.services.rights import resolve
 
 
 class RepositorySerializer(serializers.ModelSerializer):
@@ -67,20 +71,19 @@ class HistoricalItemSerializer(serializers.ModelSerializer):
     catalogue_numbers = CatalogueNumberSerializer(many=True)
     descriptions = HistoricalItemDescriptionSerializer(many=True)
     origins = HistoricalItemOriginSerializer(many=True, read_only=True)
+    type = serializers.CharField(source="get_type_display", read_only=True)
     date_display = serializers.CharField(source="date.date", read_only=True)
-    # Empty when the item has no assessment for its current date (DRF falls back to `default`).
-    probable_text_date = serializers.CharField(
-        source="get_date_assessment.probable_text_date", read_only=True, default=""
-    )
-    dating_notes = serializers.CharField(source="get_date_assessment.dating_notes", read_only=True, default="")
+    probable_dates = OrderedDatesField(child_relation=serializers.StringRelatedField(), read_only=True)
 
     class Meta:
         model = HistoricalItem
         fields = [
+            "id",
             "type",
             "format",
             "date",
             "date_display",
+            "probable_dates",
             "probable_text_date",
             "dating_notes",
             "catalogue_numbers",
@@ -95,14 +98,33 @@ class MsDescAreaSerializer(serializers.ModelSerializer):
         fields = ["area", "content"]
 
 
+class TextSerializer(serializers.ModelSerializer):
+    date = serializers.StringRelatedField()
+    probable_dates = OrderedDatesField(child_relation=serializers.StringRelatedField(), read_only=True)
+
+    class Meta:
+        model = Text
+        fields = ["id", "name", "date", "probable_dates", "dating_notes"]
+
+
+class TextItemPartSerializer(serializers.ModelSerializer):
+    copy_date = serializers.StringRelatedField()
+    text = TextSerializer()
+
+    class Meta:
+        model = TextItemPart
+        fields = ["id", "locus", "copy_date", "text"]
+
+
 class ItemPartDetailSerializer(serializers.ModelSerializer):
     current_item = CurrentItemSerializer()
     historical_item = HistoricalItemSerializer()
     msdesc_areas = serializers.SerializerMethodField()
+    texts = TextItemPartSerializer(source="text_links", many=True, read_only=True)
 
     class Meta:
         model = ItemPart
-        fields = ["id", "current_item", "historical_item", "display_label", "msdesc_areas"]
+        fields = ["id", "current_item", "historical_item", "display_label", "msdesc_areas", "texts"]
 
     def get_msdesc_areas(self, obj) -> list[dict]:
         # Publication gate: the public API never
@@ -113,7 +135,7 @@ class ItemPartDetailSerializer(serializers.ModelSerializer):
 
 
 class ItemPartListSerializer(serializers.ModelSerializer):
-    type = serializers.CharField(source="historical_item.type")
+    type = serializers.CharField(source="historical_item.get_type_display")
     format = serializers.CharField(source="historical_item.format")
     language = serializers.CharField(source="historical_item.language")
     hair_type = serializers.CharField(source="historical_item.hair_type")
@@ -153,6 +175,7 @@ class ImageSerializer(serializers.ModelSerializer):
     iiif_image = serializers.URLField(source="image.iiif.identifier")
     # Live image graphs, annotated by `ImageViewSet` so a list costs no per-row COUNT.
     number_of_annotations = serializers.IntegerField(source="annotation_count", read_only=True)
+    rights = serializers.SerializerMethodField()
 
     class Meta:
         model = ItemImage
@@ -163,4 +186,9 @@ class ImageSerializer(serializers.ModelSerializer):
             "number_of_annotations",
             "texts",
             "item_part",
+            "rights",
         ]
+
+    def get_rights(self, obj: ItemImage) -> dict[str, str]:
+        terms = resolve(obj)
+        return {"rights_statement": terms.rights_statement, "attribution": terms.attribution}
