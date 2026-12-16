@@ -1,6 +1,8 @@
 from django.contrib.auth import get_user_model
 from django.contrib.auth.hashers import make_password
+from django.db import transaction
 from rest_framework import serializers
+from rest_framework.authtoken.models import Token
 
 from apps.common.permissions import capabilities
 from apps.common.serializers import UserSummarySerializer
@@ -66,11 +68,17 @@ class UserWriteManagementSerializer(serializers.ModelSerializer):
         user.save()
         return user
 
+    @transaction.atomic
     def update(self, instance, validated_data):
+        was_active = instance.is_active
         password = validated_data.pop("password", None)
         for attr, value in validated_data.items():
             setattr(instance, attr, value)
+        update_fields = [*validated_data]
         if password:
             instance.password = password
-        instance.save()
+            update_fields.append("password")
+        instance.save(update_fields=update_fields)
+        if password or not instance.is_active or not was_active:
+            Token.objects.filter(user=instance).delete()
         return instance
