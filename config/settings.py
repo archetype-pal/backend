@@ -296,8 +296,8 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_CLASSES": ()
     if DEBUG
     else (
-        "rest_framework.throttling.AnonRateThrottle",
-        "rest_framework.throttling.UserRateThrottle",
+        "apps.common.throttling.VisitorRateThrottle",
+        "apps.common.throttling.AccountRateThrottle",
     ),
     "DEFAULT_THROTTLE_RATES": {}
     if DEBUG
