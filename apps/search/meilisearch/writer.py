@@ -21,6 +21,9 @@ class MeilisearchIndexWriter(MeilisearchAdapter):
     # Meilisearch caps reported hit counts at `maxTotalHits` (default 1000),
     # which made every category with >=1000 records read exactly "1,000".
     MAX_TOTAL_HITS = 1_000_000
+    # Meilisearch silently drops a facet's values past `maxValuesPerFacet` (default 100),
+    # and the manuscripts are dated to more distinct years than that.
+    MAX_VALUES_PER_FACET = 1000
     # The SDK's 5s default is routinely exceeded by a settings update or a swap
     # on a large index (graphs is ~25k docs), aborting the sync mid-reindex.
     TASK_TIMEOUT_MS = 120_000
@@ -55,6 +58,7 @@ class MeilisearchIndexWriter(MeilisearchAdapter):
             index.update_sortable_attributes(registration.index_sortable_attributes),
             index.update_searchable_attributes(registration.searchable_attributes),
             index.update_pagination_settings({"maxTotalHits": self.MAX_TOTAL_HITS}),
+            index.update_faceting_settings({"maxValuesPerFacet": self.MAX_VALUES_PER_FACET}),
             # Charter dates (1124 vs 1224) must match exactly, not fuzzily.
             index.update_typo_tolerance({"disableOnNumbers": True}),
         ]

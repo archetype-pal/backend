@@ -81,6 +81,36 @@ class TestSearchListAPI:
         assert response.data["limit"] == 5
         assert response.data["offset"] == 0
 
+    def test_graphs_sort_by_their_hands_date(self, api_client, meilisearch_indexes):
+        _seed_documents(
+            IndexType.GRAPHS,
+            [{"id": 900101, "hand_date_min": 1190}, {"id": 900102, "hand_date_min": 1110}],
+        )
+
+        response = api_client.get(
+            "/api/v1/search/graphs/",
+            {"ordering": "hand_date_min", "hand_date_min__min": 1110, "hand_date_min__max": 1190},
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        ids = [hit["id"] for hit in response.data["results"] if hit["id"] in {900101, 900102}]
+        assert ids == [900102, 900101]
+
+    def test_hands_sort_by_their_manuscripts_date(self, api_client, meilisearch_indexes):
+        _seed_documents(
+            IndexType.HANDS,
+            [{"id": 900201, "manuscript_date_min": 1190}, {"id": 900202, "manuscript_date_min": 1110}],
+        )
+
+        response = api_client.get(
+            "/api/v1/search/hands/",
+            {"ordering": "manuscript_date_min", "manuscript_date_min__min": 1110, "manuscript_date_min__max": 1190},
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        ids = [hit["id"] for hit in response.data["results"] if hit["id"] in {900201, 900202}]
+        assert ids == [900202, 900201]
+
     def test_list_accepts_selected_facets(self, api_client, meilisearch_indexes):
         response = api_client.get(
             "/api/v1/search/item-parts/",
@@ -112,9 +142,44 @@ class TestSearchListAPI:
 
     def test_list_date_range_is_accepted_on_every_index_type(self, api_client, meilisearch_indexes):
         # Indexes without date fields ignore the range rather than erroring.
+        second_date = {"hands": "manuscript_date", "graphs": "hand_date"}
         for segment in ["item-parts", "item-images", "scribes", "hands", "graphs"]:
-            response = api_client.get(f"/api/v1/search/{segment}/", {"min_date": 1100, "max_date": 1200})
+            params = {"min_date": 1100, "max_date": 1200}
+            if field := second_date.get(segment):
+                params |= {f"{field}__min_date": 1100, f"{field}__max_date": 1200}
+            response = api_client.get(f"/api/v1/search/{segment}/", params)
             assert response.status_code == status.HTTP_200_OK, f"Failed for {segment}"
+
+    def test_the_date_window_keeps_records_whose_years_overlap_it(self, api_client, meilisearch_indexes):
+        _seed_documents(
+            IndexType.ITEM_PARTS,
+            [
+                {"id": 900001, "shelfmark": "Overlapping MS", "date_min": 1182, "date_max": 1232},
+                {"id": 900002, "shelfmark": "Earlier MS", "date_min": 1100, "date_max": 1150},
+                {"id": 900003, "shelfmark": "Upper edge MS", "date_min": 1240, "date_max": 1270},
+                {"id": 900004, "shelfmark": "Later MS", "date_min": 1260, "date_max": 1300},
+                {"id": 900005, "shelfmark": "Enclosing MS", "date_min": 1100, "date_max": 1300},
+                {"id": 900006, "shelfmark": "Inside MS", "date_min": 1205, "date_max": 1230},
+            ],
+        )
+
+        response = api_client.get("/api/v1/search/item-parts/", {"min_date": 1200, "max_date": 1250})
+
+        assert response.status_code == status.HTTP_200_OK
+        ids = {hit["id"] for hit in response.data["results"]}
+        assert {900001, 900003, 900005} <= ids
+        assert 900002 not in ids
+        assert 900004 not in ids
+
+        response = api_client.get(
+            "/api/v1/search/item-parts/",
+            {"min_date": 1200, "max_date": 1250, "at_most_or_least": "at most", "date_diff": 40},
+        )
+
+        # "At most" still keeps only records dated inside the first 40 years of the window.
+        ids = {hit["id"] for hit in response.data["results"]}
+        assert 900006 in ids
+        assert not {900001, 900003, 900005} & ids
 
 
 @pytest.mark.django_db
@@ -137,6 +202,18 @@ class TestSearchFacetsAPI:
         assert isinstance(response.data["ordering"], dict)
         assert "current" in response.data["ordering"]
         assert "options" in response.data["ordering"]
+
+    def test_the_date_facet_counts_every_year_of_more_than_a_hundred(self, api_client, meilisearch_indexes):
+        years = range(1100, 1250)
+        _seed_documents(
+            IndexType.ITEM_IMAGES,
+            [{"id": 910000 + year, "date_min": year, "date_max": year} for year in years],
+        )
+
+        response = api_client.get("/api/v1/search/item-images/facets/", {"facets": "date_min"})
+
+        assert response.status_code == status.HTTP_200_OK
+        assert {str(year) for year in years} <= set(response.data["facetDistribution"]["date_min"])
 
     def test_facets_accepts_query_params(self, api_client, meilisearch_indexes):
         response = api_client.get(

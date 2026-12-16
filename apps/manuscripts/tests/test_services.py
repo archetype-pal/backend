@@ -50,6 +50,7 @@ class TestItemPartsDetail:
             "shelfmark",
             "images",
             "msdesc_areas",
+            "texts",
         }
         assert set(entry.keys()) == expected_keys
         assert entry["id"] == part.id
@@ -59,6 +60,7 @@ class TestItemPartsDetail:
         assert entry["shelfmark"] == "MS 12345"
         assert entry["images"] == []
         assert entry["msdesc_areas"] == []
+        assert entry["texts"] == []
 
     def test_handles_part_with_no_current_item(self):
         """A part can exist without a current_item (NULLable FK)."""
@@ -101,7 +103,16 @@ class TestItemPartsDetail:
         [entry] = build_item_parts_detail(hi)
         [image_entry] = entry["images"]
 
-        assert set(image_entry.keys()) == {"id", "image", "image_path", "locus", "tags", "text_count"}
+        assert set(image_entry.keys()) == {
+            "id",
+            "image",
+            "image_path",
+            "locus",
+            "tags",
+            "rights_statement",
+            "attribution",
+            "text_count",
+        }
         assert image_entry["locus"] == "fol. 3r"
         assert image_entry["tags"] == ["damaged"]
         assert image_entry["text_count"] == 0

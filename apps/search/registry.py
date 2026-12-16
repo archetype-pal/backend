@@ -28,7 +28,8 @@ from apps.search.documents import (
     build_scribe_document,
     build_text_document,
 )
-from apps.search.documents.dpt_parser import extract_clauses, extract_people_detailed, extract_places_detailed
+from apps.search.documents.clauses import indexed_clauses
+from apps.search.documents.dpt_parser import extract_people_detailed, extract_places_detailed
 from apps.search.documents.graphs import GLYPH_VECTORS
 from apps.search.types import IndexType, VectorSearch
 from apps.vision.services import glyph_search
@@ -57,10 +58,13 @@ class IndexRegistration:
     # For fan-out indexes: how many documents a row produces, without building
     # them (the admin stats compare this sum with the live index count).
     documents_per_row: Callable[[Any], int] | None = None
+    # The relations `documents_per_row` reads, if any.
+    documents_per_row_prefetch: tuple[str, ...] = ()
     # `{attribute the API sorts on: attribute Meilisearch sorts on}`. The public
     # contract keeps the readable name; the index holds a key built for ordering
     # (`shelfmark` → `shelfmark_sort`, so `MS 2` comes before `MS 10`).
     sort_aliases: dict[str, str] = field(default_factory=dict)
+    sort_tiebreakers: dict[str, list[str]] = field(default_factory=dict)
     # Set where the builder writes each document's vector: "documents like this one".
     vector_search: VectorSearch | None = None
 
@@ -157,11 +161,12 @@ INDEX_REGISTRY: dict[IndexType, IndexRegistration] = {
         ),
         prefetch_related=(
             "historical_item__catalogue_numbers__catalogue",
+            "historical_item__descriptions__source",
             "historical_item__origins__place",
             "images",
             "msdesc_areas",
         ),
-        queryset_filter={"pk__gte": 1},
+        queryset_filter={"pk__gte": ItemPart.FIRST_REAL_ID},
         filterable_attributes=[
             "id",
             "repository_name",
@@ -175,6 +180,7 @@ INDEX_REGISTRY: dict[IndexType, IndexRegistration] = {
             "format",
             "number_of_images",
             "image_availability",
+            "description",
             # msDesc-derived (see documents/msdesc_parser.py) — multi-valued, not sortable.
             "material",
             "script",
@@ -188,6 +194,7 @@ INDEX_REGISTRY: dict[IndexType, IndexRegistration] = {
             "repository_name",
             "repository_city",
             "shelfmark",
+            "locus",
             "catalogue_numbers",
             "type",
             "format",
@@ -195,7 +202,8 @@ INDEX_REGISTRY: dict[IndexType, IndexRegistration] = {
             "date_min",
             "date_max",
         ],
-        sort_aliases=_SHELFMARK_SORT,
+        sort_aliases={**_SHELFMARK_SORT, "locus": "locus_sort"},
+        sort_tiebreakers={"shelfmark": ["locus"]},
         default_facet_attributes=[
             "image_availability",
             "type",
@@ -219,6 +227,7 @@ INDEX_REGISTRY: dict[IndexType, IndexRegistration] = {
             "catalogue_numbers",
             "type",
             "origin_place",
+            "description",
         ],
     ),
     IndexType.ITEM_IMAGES: IndexRegistration(
@@ -236,7 +245,7 @@ INDEX_REGISTRY: dict[IndexType, IndexRegistration] = {
             "graphs__graphcomponent_set__features",
             "tags",
         ),
-        queryset_filter={"item_part_id__gte": 1},
+        queryset_filter={"item_part_id__gte": ItemPart.FIRST_REAL_ID},
         filterable_attributes=[
             "id",
             "item_part",
@@ -323,6 +332,8 @@ INDEX_REGISTRY: dict[IndexType, IndexRegistration] = {
             "date",
             "date_min",
             "date_max",
+            "manuscript_date_min",
+            "manuscript_date_max",
         ],
         sortable_attributes=[
             "id",
@@ -334,6 +345,8 @@ INDEX_REGISTRY: dict[IndexType, IndexRegistration] = {
             "catalogue_numbers",
             "date_min",
             "date_max",
+            "manuscript_date_min",
+            "manuscript_date_max",
         ],
         sort_aliases=_SHELFMARK_SORT,
         default_facet_attributes=["repository_city", "repository_name", "place", "date_min", "date_max"],
@@ -350,6 +363,7 @@ INDEX_REGISTRY: dict[IndexType, IndexRegistration] = {
             "item_image__item_part__historical_item__date",
             "allograph__character",
             "hand",
+            "hand__date",
             "hand__scribe",
             "hand__place",
         ),
@@ -374,6 +388,8 @@ INDEX_REGISTRY: dict[IndexType, IndexRegistration] = {
             "date_max",
             "place",
             "hand_name",
+            "hand_date_min",
+            "hand_date_max",
             "scribe",
             "components",
             "features",
@@ -400,6 +416,8 @@ INDEX_REGISTRY: dict[IndexType, IndexRegistration] = {
             "type",
             "date_min",
             "date_max",
+            "hand_date_min",
+            "hand_date_max",
         ],
         sort_aliases=_SHELFMARK_SORT,
         default_facet_attributes=[
@@ -475,15 +493,16 @@ INDEX_REGISTRY: dict[IndexType, IndexRegistration] = {
         queryset_filter=_PUBLIC_TEXT_STATUSES,
         parent_id_field="image_text",
         builder=build_clause_documents,
-        documents_per_row=lambda obj: len(extract_clauses(obj.content or "")),
+        documents_per_row=lambda obj: len(indexed_clauses(obj)),
+        documents_per_row_prefetch=("item_image__texts",),
         select_related=_TEXT_DERIVED_SELECT_RELATED,
-        # Clauses additionally read the image's *other* text (see `_sibling_annotation_ids`).
+        # One clause document carries both of the image's texts.
         prefetch_related=(*_TEXT_DERIVED_PREFETCH, "item_image__texts"),
         filterable_attributes=["id", "image_text", "clause_type", *_TEXT_CONTEXT_FILTERABLE],
         sortable_attributes=["id", "clause_type", *_TEXT_CONTEXT_SORTABLE],
         sort_aliases=_SHELFMARK_SORT,
         default_facet_attributes=["clause_type", *_TEXT_CONTEXT_FACETS],
-        searchable_attributes=["content", "clause_type", "repository_name", "shelfmark"],
+        searchable_attributes=["content", "translation", "clause_type", "repository_name", "shelfmark"],
     ),
     IndexType.PEOPLE: _mentions_index(
         IndexType.PEOPLE, builder=build_person_documents, type_field="person_type", extract=extract_people_detailed

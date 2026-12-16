@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.db.models.functions import Lower
 import django_tagulous.models
 from djiiif import IIIFField
 
@@ -20,6 +21,11 @@ class ItemFormat(models.Model):
 def _choices(labels: list[str]) -> list[tuple[str, str]]:
     """`(value, label)` pairs for a settings-driven vocabulary: the value is the lower-cased label."""
     return [(label.lower(), label) for label in labels]
+
+
+def _type_choices(labels: list[str]) -> list[tuple[str, str]]:
+    """`(value, label)` pairs for a type vocabulary: stored lower-cased, shown with its first letter capitalised."""
+    return [(label.lower(), label[:1].upper() + label[1:].lower()) for label in labels]
 
 
 class Repository(models.Model):
@@ -42,20 +48,20 @@ class Repository(models.Model):
         "common.Place", on_delete=models.SET_NULL, null=True, blank=True, related_name="repositories"
     )
     url = models.URLField(null=True, blank=True)
-    type = models.CharField(max_length=30, choices=_choices(settings.REPOSITORY_TYPES), null=True)
+    type = models.CharField(max_length=30, choices=_type_choices(settings.REPOSITORY_TYPES), null=True)
 
-    # Reproduction terms for this repository's photography. `rights_statement`
-    # is a URI because IIIF Presentation 3.0 requires one (creativecommons.org
-    # or rightsstatements.org); `attribution` is the credit line that must
-    # accompany any reproduction.
-    rights_statement = models.URLField(blank=True, default="")
-    attribution = models.CharField(max_length=255, blank=True, default="")
+    # The copyright notice for this repository's images: `attribution` is the text shown with
+    # them, `rights_statement` the licence or rights page (a URI, as IIIF Presentation 3.0 requires).
+    rights_statement = models.URLField(blank=True, default="", db_default="")
+    attribution = models.CharField(max_length=255, blank=True, default="", db_default="")
+    # Staff-only: who was asked, when, and what they answered.
+    rights_notes = models.TextField(blank=True, default="", db_default="")
+
     derivative_release = models.CharField(
         max_length=16,
         choices=DerivativeRelease.choices,
         default=DerivativeRelease.UNKNOWN,
     )
-    rights_notes = models.TextField(blank=True, default="")
 
     def __str__(self):
         return self.label
@@ -93,7 +99,7 @@ class CurrentItem(models.Model):
 class HistoricalItem(models.Model):
     type = models.CharField(
         max_length=20,
-        choices=_choices(settings.HISTORICAL_ITEM_TYPES),
+        choices=_type_choices(settings.HISTORICAL_ITEM_TYPES),
     )
     format = models.ForeignKey(ItemFormat, null=True, blank=True, on_delete=models.SET_NULL)
     language = models.CharField(max_length=100, null=True, blank=True)
@@ -110,6 +116,11 @@ class HistoricalItem(models.Model):
     # many HistoricalItems (and Hands). Deleting one Date must not delete the
     # manuscripts that point at it — just unset the link.
     date = models.ForeignKey("common.Date", on_delete=models.SET_NULL, null=True, blank=True)
+    probable_text_date = models.CharField(max_length=100, blank=True, default="", db_default="")
+    dating_notes = models.TextField(blank=True, default="", db_default="")
+    probable_dates = models.ManyToManyField(
+        "common.Date", through="HistoricalItemProbableDate", related_name="probable_for_historical_items", blank=True
+    )
 
     class Meta:
         verbose_name = "Historical Item"
@@ -120,21 +131,13 @@ class HistoricalItem(models.Model):
         # "236" is meaningless on its own.
         return ", ".join(f"{cn.catalogue.label} {cn.number}" for cn in self.catalogue_numbers.all())
 
-    def get_date_assessment(self):
-        if not self.date_id:
-            return None
-
-        prefetched = getattr(self, "_prefetched_objects_cache", {}).get("date_assessments")
-        if prefetched is not None:
-            return next((assessment for assessment in prefetched if assessment.date_id == self.date_id), None)
-
-        return self.date_assessments.filter(date_id=self.date_id).first()
-
     def __str__(self):
         return f"{self.get_type_display()} {self.get_catalogue_numbers_display()}"
 
 
 class HistoricalItemDateAssessment(models.Model):
+    # Unused: the dating now lives on HistoricalItem. Kept one release so migration
+    # 0037 can reverse into it; drop it in the next release.
     historical_item = models.ForeignKey(
         HistoricalItem,
         verbose_name=HistoricalItem._meta.verbose_name,
@@ -174,6 +177,20 @@ class HistoricalItemDateAssessment(models.Model):
         return f"{self.historical_item} - {self.date}"
 
 
+class HistoricalItemProbableDate(models.Model):
+    historical_item = models.ForeignKey(HistoricalItem, related_name="probable_date_links", on_delete=models.CASCADE)
+    date = models.ForeignKey("common.Date", related_name="+", on_delete=models.PROTECT)
+
+    class Meta:
+        verbose_name = "item probable date"
+        constraints = [
+            models.UniqueConstraint(fields=["historical_item", "date"], name="historical_item_probable_date_unique"),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.historical_item} - {self.date}"
+
+
 class HistoricalItemDescription(models.Model):
     historical_item = models.ForeignKey(
         HistoricalItem,
@@ -196,7 +213,21 @@ class HistoricalItemDescription(models.Model):
         return f"{self.source} - {self.historical_item}"
 
 
+class ItemPartQuerySet(models.QuerySet):
+    def visible_to(self, user) -> ItemPartQuerySet:
+        """Leaves out the import's placeholder part (`ItemPart.FIRST_REAL_ID`), except for staff and superusers."""
+        if can_read_drafts(user):
+            return self
+        return self.filter(pk__gte=ItemPart.FIRST_REAL_ID)  # type: ignore[no-any-return]
+
+
 class ItemPart(models.Model):
+    # The DigiPal import filed every image that had no part under one made-up
+    # part, pk -1, "Created for all the nulls". Ids the database hands out start
+    # here, so a lower one is that placeholder. The public API and the search
+    # indexes leave out the part and its images; the backoffice still shows them.
+    FIRST_REAL_ID = 1
+
     historical_item = models.ForeignKey(
         HistoricalItem, verbose_name=HistoricalItem._meta.verbose_name, on_delete=models.CASCADE
     )
@@ -210,6 +241,8 @@ class ItemPart(models.Model):
     current_item_locus = models.CharField(
         "Locus", max_length=30, blank=True, default="", help_text="the location of this part in the Current Item"
     )
+
+    objects = ItemPartQuerySet.as_manager()
 
     class Meta:
         ordering = ["id"]
@@ -226,6 +259,53 @@ class ItemPart(models.Model):
 
     def __str__(self) -> str:
         return self.display_label()
+
+
+class Text(models.Model):
+    name = models.CharField(max_length=200)
+    date = models.ForeignKey("common.Date", on_delete=models.PROTECT, null=True, blank=True, related_name="text_dates")
+    probable_dates = models.ManyToManyField(
+        "common.Date", through="TextProbableDate", related_name="probable_for_texts", blank=True
+    )
+    dating_notes = models.TextField(blank=True, default="", db_default="")
+
+    class Meta:
+        ordering = ["name"]
+        verbose_name = "text"
+        constraints = [models.UniqueConstraint(Lower("name"), name="manuscripts_text_name_ci_unique")]
+
+    def __str__(self) -> str:
+        return str(self.name)
+
+
+class TextProbableDate(models.Model):
+    text = models.ForeignKey(Text, related_name="probable_date_links", on_delete=models.CASCADE)
+    date = models.ForeignKey("common.Date", related_name="+", on_delete=models.PROTECT)
+
+    class Meta:
+        verbose_name = "text probable date"
+        constraints = [models.UniqueConstraint(fields=["text", "date"], name="text_probable_date_unique")]
+
+    def __str__(self) -> str:
+        return f"{self.text} - {self.date}"
+
+
+class TextItemPart(models.Model):
+    text = models.ForeignKey(Text, on_delete=models.PROTECT, related_name="item_part_links")
+    item_part = models.ForeignKey(ItemPart, on_delete=models.CASCADE, related_name="text_links")
+    copy_date = models.ForeignKey(
+        "common.Date", on_delete=models.PROTECT, null=True, blank=True, related_name="text_copy_dates"
+    )
+    locus = models.CharField(max_length=60, blank=True, default="", db_default="")
+
+    class Meta:
+        ordering = ["item_part", "id"]
+        verbose_name = "text in an item part"
+        verbose_name_plural = "texts in item parts"
+        constraints = [models.UniqueConstraint(fields=["item_part", "text"], name="manuscripts_textitempart_unique")]
+
+    def __str__(self) -> str:
+        return f"{self.text} {self.locus}".strip()
 
 
 class CatalogueNumber(models.Model):
@@ -272,14 +352,25 @@ class HistoricalItemOrigin(models.Model):
         return f"{self.place} (?)" if self.dubitable else str(self.place)
 
 
+class ItemImageQuerySet(models.QuerySet):
+    def visible_to(self, user) -> ItemImageQuerySet:
+        """Leaves out the images filed under the import's placeholder part, like `ItemPartQuerySet.visible_to`."""
+        if can_read_drafts(user):
+            return self
+        return self.filter(item_part_id__gte=ItemPart.FIRST_REAL_ID)  # type: ignore[no-any-return]
+
+
 class ItemImage(models.Model):
     item_part = models.ForeignKey(ItemPart, related_name="images", on_delete=models.CASCADE)
     image = IIIFField(max_length=200, upload_to="historical_items")
     locus = models.CharField(max_length=72, blank=True, default="")
     tags = django_tagulous.models.TagField(force_lowercase=True, blank=True)
-    # Per-image override for the holding repository's blanket terms. Blank means
-    # inherit — see `apps.manuscripts.services.rights.resolve`.
-    rights_statement = models.URLField(blank=True, default="")
+    # Only for an image whose terms differ from its repository's; empty inherits them
+    # (`services.rights.resolve`).
+    rights_statement = models.URLField(blank=True, default="", db_default="")
+    attribution = models.CharField(max_length=255, blank=True, default="", db_default="")
+
+    objects = ItemImageQuerySet.as_manager()
 
     class Meta:
         ordering = ["item_part", "locus"]

@@ -38,14 +38,12 @@ def repository_for(image: ItemImage) -> Repository | None:
 
 
 def resolve(image: ItemImage) -> ImageRights:
-    """Terms for *image*: its own override where set, else its repository's."""
+    """Terms for *image*: each field of its notice falls back to its repository's."""
     repository = repository_for(image)
     return ImageRights(
         repository=repository.label if repository else "",
-        # The per-image override exists for the exception case — an item
-        # licensed differently from the archive that holds it.
         rights_statement=image.rights_statement or (repository.rights_statement if repository else ""),
-        attribution=repository.attribution if repository else "",
+        attribution=image.attribution or (repository.attribution if repository else ""),
         derivative_release=(
             repository.derivative_release if repository else cast(str, Repository.DerivativeRelease.UNKNOWN)
         ),

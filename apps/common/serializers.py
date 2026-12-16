@@ -1,6 +1,7 @@
 from typing import Any
 
 from django.contrib.auth import get_user_model
+from django.db import transaction
 from rest_framework import serializers
 
 from apps.common.models import AppSettings, Date, Place, SiteLabel
@@ -26,6 +27,54 @@ class DateManagementSerializer(serializers.ModelSerializer):
     class Meta:
         model = Date
         fields = ["id", "date", "min_weight", "max_weight"]
+
+
+class OrderedDatesField(serializers.ManyRelatedField):
+    """Dates by their years, earliest first, then by label."""
+
+    def to_representation(self, iterable):
+        dates = sorted(iterable, key=lambda date: (date.min_weight, date.max_weight, date.date, date.pk))
+        return super().to_representation(dates)
+
+
+class ProbableDatesManagementSerializer(serializers.ModelSerializer):
+    """Reads and writes `probable_dates` on a record with one attributed date."""
+
+    attributed_date_field = "date"
+    probable_dates = OrderedDatesField(
+        child_relation=serializers.PrimaryKeyRelatedField(queryset=Date.objects.all()), required=False
+    )
+
+    def validate_probable_dates(self, value: list[Date]) -> list[Date]:
+        if len({date.pk for date in value}) != len(value):
+            raise serializers.ValidationError("A probable date can be listed only once.")
+        return value
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        record = self.instance
+        name = self.attributed_date_field
+        date = attrs[name] if name in attrs else getattr(record, name, None)
+        probable_dates = attrs.get("probable_dates", record.probable_dates.all() if record else [])
+        if date is not None and date in probable_dates:
+            raise serializers.ValidationError({"probable_dates": "A probable date cannot be the attributed date."})
+        return attrs
+
+    def create(self, validated_data):
+        probable_dates = validated_data.pop("probable_dates", None)
+        with transaction.atomic():
+            record = super().create(validated_data)
+            if probable_dates is not None:
+                record.probable_dates.set(probable_dates)
+        return record
+
+    def update(self, instance, validated_data):
+        probable_dates = validated_data.pop("probable_dates", None)
+        with transaction.atomic():
+            record = super().update(instance, validated_data)
+            if probable_dates is not None:
+                record.probable_dates.set(probable_dates)
+        return record
 
 
 class PlaceManagementSerializer(serializers.ModelSerializer):
@@ -111,6 +160,8 @@ class SearchCategoryWriteSerializer(StrictSerializer):
     enabled = serializers.BooleanField()
     visibleColumns = serializers.ListField(child=serializers.CharField())
     visibleFacets = serializers.ListField(child=serializers.CharField())
+    # Clauses only: which of a clause's texts the results show. Left out, both.
+    textDisplay = serializers.ChoiceField(choices=["transcription", "translation", "both"], required=False)
 
 
 HEX_COLOR_REGEX = r"^#[0-9a-fA-F]{6}$"

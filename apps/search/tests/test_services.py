@@ -110,6 +110,21 @@ class TestSearchService:
         assert query.attributes_to_crop == ["content"]
         assert "content" in query.attributes_to_retrieve
 
+    def test_suggest_quotes_a_clauses_translation_when_that_is_what_matched(self):
+        mock_reader = MagicMock()
+        hit = {
+            "id": "12_0",
+            "shelfmark": "DCD Misc. Ch. 608",
+            "_formatted": {"content": "Salutem", "translation": "__hl_start__greeting__hl_end__"},
+        }
+        mock_reader.multi_search.return_value = [
+            (IndexType.CLAUSES, SearchResult(hits=[hit], total=1, limit=5, offset=0))
+        ]
+
+        result = SearchService(reader=mock_reader).suggest([IndexType.CLAUSES], "greeting")
+
+        assert result["clauses"][0]["snippet"] == "__hl_start__greeting__hl_end__"
+
     def test_suggest_label_skips_whitespace_only_fields(self):
         mock_reader = MagicMock()
         hit = {"id": 3, "display_label": "   ", "shelfmark": "DCD Misc. Ch. 608"}

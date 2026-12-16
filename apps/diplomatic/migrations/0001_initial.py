@@ -10,7 +10,7 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ('manuscripts', '0036_reproduction_rights'),
+        ('manuscripts', '0035_historicalitemorigin'),
         ('ml', '0002_evaluationrun'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]

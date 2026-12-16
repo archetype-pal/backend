@@ -2,6 +2,7 @@ from html import unescape
 from urllib.parse import unquote, urlsplit
 
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.utils.html import strip_tags
 from django_tagulous.utils import parse_tags
 from rest_framework import serializers
@@ -64,9 +65,15 @@ class TagStringField(serializers.CharField):
         return self.parent.Meta.model._meta.get_field(self.field_name).tag_options
 
 
+class PublicationTagSerializer(serializers.Serializer):
+    name = serializers.CharField()
+    slug = serializers.CharField()
+
+
 class PublicationListSerializer(serializers.ModelSerializer):
     author = UserSummarySerializer()
     keywords = TagStringField(read_only=True)
+    tags = PublicationTagSerializer(source="keywords", many=True, read_only=True)
     number_of_comments = serializers.IntegerField(source="approved_comments_count", read_only=True)
 
     class Meta:
@@ -78,6 +85,7 @@ class PublicationListSerializer(serializers.ModelSerializer):
             "preview",
             "author",
             "keywords",
+            "tags",
             "is_blog_post",
             "is_news",
             "is_featured",
@@ -228,6 +236,10 @@ class EventManagementSerializer(EventDetailSerializer):
 
 class CommentEmailSettingSerializer(serializers.Serializer):
     email_enabled = serializers.BooleanField()
+
+
+class CommentEmailSettingUserSerializer(serializers.Serializer):
+    user = serializers.PrimaryKeyRelatedField(queryset=get_user_model().objects.all(), required=False)
 
 
 class CommentManagementSerializer(serializers.ModelSerializer):

@@ -139,6 +139,7 @@ class SiteLabel(models.Model):
         FIELD_SHELFMARK = "fieldShelfmark", "Field: Shelfmark"
         FIELD_DATE_MIN_WEIGHT = "fieldDateMinWeight", "Field: Date Min Weight"
         FIELD_DATE_MAX_WEIGHT = "fieldDateMaxWeight", "Field: Date Max Weight"
+        FIELD_ITEM_DATE = "fieldItemDate", "Field: Item Date"
         SEARCH_CATEGORY_IMAGES = "searchCategoryImages", "Search Category: Images"
         SEARCH_CATEGORY_SCRIBES = "searchCategoryScribes", "Search Category: Scribes"
         SEARCH_CATEGORY_HANDS = "searchCategoryHands", "Search Category: Hands"

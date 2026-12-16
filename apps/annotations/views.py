@@ -65,12 +65,21 @@ class GraphViewSet(viewsets.ReadOnlyModelViewSet):
     # silently leaves this public endpoint unordered. Order explicitly.
     queryset = _viewer_optimized(Graph.objects.all()).order_by("id")
     serializer_class = GraphSerializer
-    pagination_class = None
     filter_backends = [filters.DjangoFilterBackend]
     filterset_class = GraphFilterSet
+    # Each narrows the list to one image, one hand or the ids asked for. The other
+    # filters do not: most graphs share one annotation_type.
+    unpaged_filters = ("item_image", "hand", "id__in")
 
     def get_queryset(self):
         return super().get_queryset().visible_to(getattr(self.request, "user", None))
+
+    def paginate_queryset(self, queryset):
+        # The viewers read a narrowed list whole, as a plain array. Anything wider is paged.
+        # An empty value counts as absent, as it does for the filters.
+        if any(self.request.query_params.get(name) for name in self.unpaged_filters):
+            return None
+        return super().paginate_queryset(queryset)
 
 
 class GraphViewerWriteViewSet(
