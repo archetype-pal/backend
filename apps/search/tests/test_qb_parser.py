@@ -14,7 +14,7 @@ import pytest
 from apps.search.qb_parser import parse_qb_param
 from apps.search.types import IndexType
 
-# SCRIBES filterable_attributes = ["id", "name", "period", "scriptorium"].
+# SCRIBES filterable_attributes = ["id", "name", "period", "scriptorium", "date_min", "date_max"].
 INDEX = IndexType.SCRIBES
 
 
@@ -51,6 +51,7 @@ def _group(op, *items) -> dict:
         (_cond("id", "gte", "5"), "id >= 5.0"),
         (_cond("id", "lte", "9"), "id <= 9.0"),
         (_cond("id", "between", "1", "10"), "(id >= 1.0 AND id <= 10.0)"),
+        (_cond("date_min", "gte", "1100"), "date_min >= 1100.0"),
         (_group("AND", _cond("scriptorium", "is", "A"), _cond("name", "is", "B")), 'scriptorium = "A" AND name = "B"'),
         (_group("OR", _cond("scriptorium", "is", "A"), _cond("name", "is", "B")), '(scriptorium = "A" OR name = "B")'),
         # An OR branch stays parenthesised inside an AND so precedence holds.
