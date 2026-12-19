@@ -57,6 +57,10 @@ builder.
 Document-shape changes that need a full reindex after deploy (most recent
 first):
 
+- `date_min` and `date_max` on `scribes`, from the scribe's period:
+  reindex `scribes` once both containers run the new image. Until then a
+  Period sort fails, because the index has not been told about the new
+  attributes.
 - `_vectors.glyph` and `has_glyph_vector` on `graphs` (glyph similarity,
   `GET /search/graphs/<pk>/similar/`): `just sync-search-index graphs` once
   both containers run the new image. Until then `setup-search-indexes` logs

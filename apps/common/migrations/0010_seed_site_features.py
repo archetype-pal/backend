@@ -21,7 +21,7 @@
 # the four `titleBar`/`navBar` theme colours and the `branding.logoUrl` leaf
 # (`0016_seed_branding_and_header_colors.py` backfills those for a database
 # that already applied this migration). Amended again to add the texts
-# facets for approved charter roles (`0023_append_charter_role_facets.py`
+# facets for approved charter roles (`0024_append_charter_role_facets.py`
 # appends them for a database that already applied this migration).
 import json
 

@@ -305,9 +305,9 @@ INDEX_REGISTRY: dict[IndexType, IndexRegistration] = {
         select_related=("period", "scriptorium"),
         # Leaves out DigiPal's placeholder scribe (`Scribe.is_placeholder`).
         queryset_filter={"pk__gte": 1},
-        filterable_attributes=["id", "name", "period", "scriptorium"],
-        sortable_attributes=["id", "name", "scriptorium"],
-        default_facet_attributes=["scriptorium"],
+        filterable_attributes=["id", "name", "period", "scriptorium", "date_min", "date_max"],
+        sortable_attributes=["id", "name", "scriptorium", "date_min", "date_max"],
+        default_facet_attributes=["scriptorium", "date_min", "date_max"],
         searchable_attributes=["name", "scriptorium"],
     ),
     IndexType.HANDS: IndexRegistration(

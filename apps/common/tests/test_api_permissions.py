@@ -38,6 +38,11 @@ OTHER_WRITES: dict[tuple[str, str], tuple[Tier, str]] = {
         "Public comments; throttled, and a guest's comment waits for moderation.",
     ),
     ("post", "/api/v1/auth/token/logout"): (Tier.SIGNED_IN, "Revokes the caller's own token."),
+    ("patch", "/api/v1/auth/profile"): (Tier.SIGNED_IN, "Updates the caller's own name and email."),
+    ("post", "/api/v1/auth/change-password"): (
+        Tier.SIGNED_IN,
+        "Changes the caller's own password and rotates their token; throttled.",
+    ),
     ("post", "/api/v1/annotations/graphs/"): (
         Tier.SIGNED_IN,
         "The image viewer's annotation writes; editorial annotations stay superuser-only.",

@@ -156,18 +156,33 @@ def test_item_part_origin_places_differing_only_by_case_are_one_value():
 
 @pytest.mark.django_db
 def test_scribe_builder_emits_minimal_doc():
-    from apps.common.tests.factories import PlaceFactory
+    from apps.common.tests.factories import DateFactory, PlaceFactory
     from apps.scribes.tests.factories import ScribeFactory
 
-    scribe = ScribeFactory(name="John of Glasgow", scriptorium=PlaceFactory(name="Glasgow Cathedral"))
+    scribe = ScribeFactory(
+        name="John of Glasgow",
+        period=DateFactory(date="s. xii med.", min_weight=1140, max_weight=1160),
+        scriptorium=PlaceFactory(name="Glasgow Cathedral"),
+    )
     doc = build_scribe_document(scribe)
 
     assert doc == {
         "id": scribe.id,
         "name": "John of Glasgow",
-        "period": str(scribe.period) if scribe.period else "",
+        "period": "s. xii med.",
+        "date_min": 1140,
+        "date_max": 1160,
         "scriptorium": "Glasgow Cathedral",
     }
+
+
+@pytest.mark.django_db
+def test_scribe_builder_leaves_out_an_unset_period():
+    from apps.scribes.tests.factories import ScribeFactory
+
+    doc = build_scribe_document(ScribeFactory(period=None))
+
+    assert {"period", "date_min", "date_max"}.isdisjoint(doc)
 
 
 @pytest.mark.django_db
