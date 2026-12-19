@@ -57,6 +57,10 @@ builder.
 Document-shape changes that need a full reindex after deploy (most recent
 first):
 
+- `date_min` and `date_max` on `scribes`, from the scribe's period:
+  reindex `scribes` once both containers run the new image. Until then a
+  Period sort fails, because the index has not been told about the new
+  attributes.
 - `manuscript_date`, `manuscript_date_min` and `manuscript_date_max` on
   `hands`, `hand_date`, `hand_date_min` and `hand_date_max` on `graphs`:
   reindex those two indexes once both containers run the new image. Until

@@ -1,5 +1,6 @@
 import pytest
 
+from apps.search import filter_contract
 from apps.search.meilisearch.filters import build_meilisearch_filter
 from apps.search.parsers import parse_facet_attributes, parse_search_query
 from apps.search.types import IndexType
@@ -58,20 +59,24 @@ def test_meilisearch_filter_keeps_date_range_on_dated_indexes():
     )
 
 
-@pytest.mark.parametrize("index_type", [IndexType.HANDS, IndexType.ITEM_IMAGES])
-def test_meilisearch_filter_keeps_date_range_on_images_and_hands(index_type):
-    # Images and hands carry the numeric bounds too, so the date window reaches them.
+@pytest.mark.parametrize("index_type", [IndexType.HANDS, IndexType.ITEM_IMAGES, IndexType.SCRIBES])
+def test_meilisearch_filter_keeps_date_range_on_images_hands_and_scribes(index_type):
+    # Images, hands and scribes carry the numeric bounds too, so the date window reaches them.
     query = parse_search_query(_DATE_WINDOW, index_type)
     assert build_meilisearch_filter(query.filter_spec) == (
         "date_max >= 1100 AND date_min <= 1200 AND date_min >= 1100 AND date_max <= 1125"
     )
 
 
-@pytest.mark.parametrize("index_type", [IndexType.SCRIBES])
-def test_meilisearch_filter_drops_date_range_on_undated_indexes(index_type):
+def test_meilisearch_filter_drops_date_range_on_an_index_without_date_bounds(monkeypatch):
     # Meilisearch rejects a clause on a field that isn't filterable, which surfaced as a 500.
-    query = parse_search_query(_DATE_WINDOW, index_type)
+    monkeypatch.setattr(filter_contract, "allowed_filter_attributes", lambda index_type: {"id", "name"})
+    query = parse_search_query(_DATE_WINDOW, IndexType.SCRIBES)
     assert build_meilisearch_filter(query.filter_spec) is None
+
+
+def test_scribes_facet_on_their_period_by_default():
+    assert {"date_min", "date_max"} <= set(parse_facet_attributes({}, IndexType.SCRIBES))
 
 
 @pytest.mark.parametrize(
@@ -166,3 +171,8 @@ def test_sort_parsing(params, expected):
 )
 def test_every_column_with_a_sort_button_is_sortable(index_type, attribute):
     assert _sort({"ordering": f"-{attribute}_exact"}, index_type) == (attribute, False)
+
+
+@pytest.mark.parametrize("attribute", ["date_min", "date_max"])
+def test_scribes_sort_by_their_period(attribute):
+    assert _sort({"ordering": f"-{attribute}"}, IndexType.SCRIBES) == (attribute, False)
