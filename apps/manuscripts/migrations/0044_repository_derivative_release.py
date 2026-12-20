@@ -14,6 +14,6 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='repository',
             name='derivative_release',
-            field=models.CharField(choices=[('unknown', 'Unknown — not yet asked'), ('pending', 'Asked, awaiting an answer'), ('permitted', 'Permitted in writing'), ('prohibited', 'Refused')], default='unknown', max_length=16),
+            field=models.CharField(choices=[('unknown', 'Unknown — not yet asked'), ('pending', 'Asked, awaiting an answer'), ('permitted', 'Permitted in writing'), ('prohibited', 'Refused')], db_default='unknown', default='unknown', max_length=16),
         ),
     ]

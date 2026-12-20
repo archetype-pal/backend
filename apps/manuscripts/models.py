@@ -61,6 +61,7 @@ class Repository(models.Model):
         max_length=16,
         choices=DerivativeRelease.choices,
         default=DerivativeRelease.UNKNOWN,
+        db_default=DerivativeRelease.UNKNOWN,
     )
 
     def __str__(self):
