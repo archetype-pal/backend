@@ -362,8 +362,7 @@ class TestDependencyDrivenSync:
         assert any(segment == "clauses" for segment, _ in enqueued)
 
     def test_clause_sync_covers_the_other_text_on_the_same_image(self, enqueued, django_capture_on_commit_callbacks):
-        """Clause documents borrow annotation ids from the image's other text,
-        so editing one side rebuilds both."""
+        """A clause document carries both of the image's texts, so editing one side rebuilds both."""
         from apps.manuscripts.models import ImageText
         from apps.manuscripts.tests.factories import ImageTextFactory, ItemImageFactory
 
@@ -392,6 +391,20 @@ class TestDependencyDrivenSync:
             hand.save(update_fields=["name"])
 
         assert ("hands", [hand.pk]) in enqueued
+        assert ("graphs", [graph.pk]) in enqueued
+
+    def test_correcting_a_hands_date_syncs_the_graphs_that_copy_it(self, enqueued, django_capture_on_commit_callbacks):
+        from apps.annotations.tests.factories import GraphFactory
+        from apps.scribes.tests.factories import HandFactory
+
+        hand = HandFactory()
+        graph = GraphFactory(hand=hand)
+        enqueued.clear()
+
+        with django_capture_on_commit_callbacks(execute=True):
+            hand.date.min_weight = 990
+            hand.date.save(update_fields=["min_weight"])
+
         assert ("graphs", [graph.pk]) in enqueued
 
     def test_renaming_a_scribe_syncs_graphs_through_its_hands(self, enqueued, django_capture_on_commit_callbacks):
@@ -638,9 +651,7 @@ class TestManuscriptSpineSync:
             manuscript.date.min_weight = 1235
             manuscript.date.save(update_fields=["date", "min_weight"])
 
-        self._assert_reaches_manuscript_documents(enqueued, manuscript)
-        # Not hands: a hand document carries its own date, not its manuscript's.
-        assert ("hands", [manuscript.hand.pk]) not in enqueued
+        self._assert_reaches_everything(enqueued, manuscript)
 
     def test_a_hand_is_synced_through_its_own_date_not_its_manuscripts(
         self, manuscript, enqueued, django_capture_on_commit_callbacks
@@ -813,6 +824,21 @@ class TestTaxonomySync:
 
         assert ("item-parts", [part.pk]) in enqueued
 
+    def test_renaming_a_description_source_reaches_the_manuscripts_it_describes(
+        self, enqueued, django_capture_on_commit_callbacks
+    ):
+        from apps.manuscripts.tests.factories import HistoricalItemDescriptionFactory, ItemPartFactory
+
+        part = ItemPartFactory()
+        description = HistoricalItemDescriptionFactory(historical_item=part.historical_item)
+        enqueued.clear()
+
+        with django_capture_on_commit_callbacks(execute=True):
+            description.source.label = "G."
+            description.source.save(update_fields=["label"])
+
+        assert ("item-parts", [part.pk]) in enqueued
+
     def test_renaming_a_format_reaches_the_manuscripts_using_it(self, enqueued, django_capture_on_commit_callbacks):
         from apps.manuscripts.tests.factories import HistoricalItemFactory, ItemPartFactory
 
@@ -862,6 +888,26 @@ class TestFurtherDenormalizations:
         with django_capture_on_commit_callbacks(execute=True):
             description.delete()
         assert ("hands", [hand.pk]) in enqueued
+
+    def test_a_manuscript_is_synced_through_its_descriptions(self, enqueued, django_capture_on_commit_callbacks):
+        from apps.manuscripts.tests.factories import (
+            BibliographicSourceFactory,
+            HistoricalItemDescriptionFactory,
+            ItemPartFactory,
+        )
+
+        part = ItemPartFactory()
+        source = BibliographicSourceFactory()
+        enqueued.clear()
+
+        with django_capture_on_commit_callbacks(execute=True):
+            description = HistoricalItemDescriptionFactory(historical_item=part.historical_item, source=source)
+        assert ("item-parts", [part.pk]) in enqueued
+
+        enqueued.clear()
+        with django_capture_on_commit_callbacks(execute=True):
+            description.delete()
+        assert ("item-parts", [part.pk]) in enqueued
 
     def test_renaming_a_place_rebuilds_its_hands_and_their_graphs(self, enqueued, django_capture_on_commit_callbacks):
         """Hand and graph documents both print the hand's Place name."""

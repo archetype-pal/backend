@@ -1,3 +1,5 @@
+from typing import Any
+
 from django.db.models import Count, QuerySet
 from django_filters import rest_framework as filters
 from rest_framework.viewsets import ReadOnlyModelViewSet
@@ -15,7 +17,7 @@ from .serializers import (
     ScribeSerializer,
     ScriptManagementSerializer,
 )
-from .services import optimize_scribe_public_queryset
+from .services import hand_scribe_dating_shown, optimize_scribe_public_queryset
 
 
 class ScribeViewSet(ReadOnlyModelViewSet):
@@ -26,6 +28,9 @@ class ScribeViewSet(ReadOnlyModelViewSet):
     def get_queryset(self) -> QuerySet[Scribe]:
         queryset: QuerySet[Scribe] = super().get_queryset()
         return optimize_scribe_public_queryset(queryset)
+
+    def get_serializer_context(self) -> dict[str, Any]:
+        return {**super().get_serializer_context(), "show_dating": hand_scribe_dating_shown()}
 
 
 # Related rows the hand serializers read (`item_part_display` is `str(ItemPart)`, which walks
@@ -50,14 +55,21 @@ class HandFilter(filters.FilterSet):
 
 
 class HandViewSet(ReadOnlyModelViewSet):
-    queryset = _HAND_QUERYSET
+    queryset = _HAND_QUERYSET.prefetch_related("probable_dates")
     serializer_class = HandSerializer
     filter_backends = [filters.DjangoFilterBackend]
     filterset_class = HandFilter
 
+    def get_serializer_context(self) -> dict[str, Any]:
+        return {**super().get_serializer_context(), "show_dating": hand_scribe_dating_shown()}
+
 
 class ScribeManagementViewSet(ManagementViewSet):
-    queryset = Scribe.objects.select_related("period", "scriptorium").annotate(hand_count=Count("hand"))
+    queryset = (
+        Scribe.objects.select_related("period", "scriptorium")
+        .prefetch_related("probable_dates")
+        .annotate(hand_count=Count("hand"))
+    )
     serializer_class = ScribeManagementSerializer
     filterset_fields = ["period"]
     search_fields = ["name", "scriptorium__name"]
@@ -65,7 +77,7 @@ class ScribeManagementViewSet(ManagementViewSet):
 
 
 class HandManagementViewSet(ManagementViewSet):
-    queryset = _HAND_QUERYSET.prefetch_related("item_part_images")
+    queryset = _HAND_QUERYSET.prefetch_related("item_part_images", "probable_dates")
     serializer_class = HandManagementSerializer
     filterset_fields = ["scribe", "item_part", "script", "date"]
     search_fields = ["name", "scribe__name", "script__name", "place__name"]

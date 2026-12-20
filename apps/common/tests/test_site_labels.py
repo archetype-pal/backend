@@ -1,14 +1,17 @@
+import json
 from typing import cast
 
 import pytest
 
 from apps.common.models import EditEvent, SiteLabel
+from apps.common.services.site_labels import get_site_title
 
 URL = "/api/v1/site-labels/"
 
-# The seed migration (0008_sitelabel_per_key) pre-populates all 22 keys, so
-# every test starts from that baseline rather than an empty table.
-SEEDED_KEY_COUNT = len(SiteLabel.Key.values)
+# The seed migrations pre-populate every key except fieldItemDate, so every
+# test starts from that baseline rather than an empty table.
+SEEDED_KEYS = set(SiteLabel.Key.values) - {SiteLabel.Key.FIELD_ITEM_DATE}
+SEEDED_KEY_COUNT = len(SEEDED_KEYS)
 
 
 def set_label(key: str, value: dict) -> SiteLabel:
@@ -21,7 +24,7 @@ class TestSiteLabelsGet:
     def test_anonymous_can_read_every_seeded_key(self, api_client):
         response = api_client.get(URL)
         assert response.status_code == 200
-        assert set(response.data["labels"]) == set(SiteLabel.Key.values)
+        assert set(response.data["labels"]) == SEEDED_KEYS
         assert SiteLabel.objects.count() == SEEDED_KEY_COUNT  # a read never creates rows
 
     def test_returns_stored_labels(self, api_client):
@@ -29,6 +32,37 @@ class TestSiteLabelsGet:
         response = api_client.get(URL)
         assert response.status_code == 200
         assert response.data["labels"]["siteTitle"] == {"en": "Hi", "fr": "Salut"}
+
+    def test_the_item_date_name_has_no_row_until_a_site_saves_one(self, api_client):
+        response = api_client.get(URL)
+
+        assert response.status_code == 200
+        assert "fieldItemDate" not in response.data["labels"]
+
+    def test_a_fresh_install_names_no_project(self, api_client):
+        labels = api_client.get(URL).data["labels"]
+
+        assert labels["siteTitle"] == {"en": "Archetype", "fr": "Archetype", "de": "Archetype"}
+        for hidden in ("homeAboutUrl", "homeContextUrl", "footerLine1", "footerLine2", "footerBottomLine"):
+            assert labels[hidden] == {"en": "", "fr": "", "de": ""}
+        seeded = json.dumps(labels, ensure_ascii=False).lower()
+        assert [word for word in ("authority", "scot", "charter", "government", "ddh") if word in seeded] == []
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("value", "title"),
+    [({"en": " Models of Authority "}, "Models of Authority"), ({"en": "  "}, "Archetype"), ({}, "Archetype")],
+)
+def test_site_title_is_the_english_label_or_archetype(value, title):
+    set_label("siteTitle", value)
+    assert get_site_title() == title
+
+
+@pytest.mark.django_db
+def test_site_title_without_a_row_is_archetype():
+    SiteLabel.objects.filter(key="siteTitle").delete()
+    assert get_site_title() == "Archetype"
 
 
 @pytest.mark.django_db
@@ -42,6 +76,14 @@ class TestSiteLabelsPut:
         event = EditEvent.objects.filter(target_type="sitelabel", target_id=row.pk).latest("created")
         assert event.summary == "siteTitle"
         assert event.actor is not None
+
+    def test_the_item_date_name_is_saved_and_read_back(self, management_client, api_client):
+        name = {"en": "Manuscript Date", "fr": "Date du manuscrit", "de": "Datum der Handschrift"}
+
+        response = management_client.put(URL, {"labels": {"fieldItemDate": name}}, format="json")
+
+        assert response.status_code == 200, response.data
+        assert api_client.get(URL).data["labels"]["fieldItemDate"] == name
 
     def test_write_updates_only_targeted_key(self, management_client):
         set_label("footerLine1", {"en": "Footer", "fr": "Pied de page"})

@@ -29,6 +29,7 @@ from apps.manuscripts.models import (
     CatalogueNumber,
     CurrentItem,
     HistoricalItem,
+    HistoricalItemDescription,
     HistoricalItemOrigin,
     ImageText,
     ItemFormat,
@@ -85,18 +86,16 @@ def _rows(manager: Any, lookup: str, *, multi_valued: bool = False) -> Resolver:
     return resolve
 
 
-def _manuscript_spine(part_lookup: str, *, hands: bool = True) -> tuple[IndexDependency, ...]:
+def _manuscript_spine(part_lookup: str) -> tuple[IndexDependency, ...]:
     """Every document under the manuscripts reached by one lookup on `ItemPart`.
 
     A manuscript's historical item, current item, repository and date all reach
-    the same rows, differing only in how they filter `ItemPart`. Hand documents
-    carry their own date rather than the manuscript's, so a Date write leaves
-    them out (`hands=False`).
+    the same rows, differing only in how they filter `ItemPart`.
     """
     return (
         IndexDependency((IndexType.ITEM_PARTS,), _rows(ItemPart.objects, part_lookup)),
         IndexDependency((IndexType.ITEM_IMAGES,), _rows(ItemImage.objects, f"item_part__{part_lookup}")),
-        *((IndexDependency((IndexType.HANDS,), _rows(Hand.objects, f"item_part__{part_lookup}")),) if hands else ()),
+        IndexDependency((IndexType.HANDS,), _rows(Hand.objects, f"item_part__{part_lookup}")),
         IndexDependency((IndexType.GRAPHS,), _rows(Graph.all_objects, f"item_image__item_part__{part_lookup}")),
         IndexDependency(TEXT_INDEXES, _rows(ImageText.objects, f"item_image__item_part__{part_lookup}")),
     )
@@ -146,7 +145,7 @@ DEPENDENCIES: dict[type[models.Model], tuple[IndexDependency, ...]] = {
     ),
     ImageText: (
         IndexDependency((IndexType.TEXTS, IndexType.PEOPLE, IndexType.PLACES), _attr("pk")),
-        # Clause documents borrow annotation ids from the image's other text, so editing one side rebuilds both.
+        # A clause document carries both of the image's texts, so editing one side rebuilds both.
         IndexDependency(
             (IndexType.CLAUSES,),
             lambda o: ImageText.objects.filter(item_image_id=o.item_image_id).values_list("id", flat=True),
@@ -184,13 +183,19 @@ DEPENDENCIES: dict[type[models.Model], tuple[IndexDependency, ...]] = {
             (IndexType.ITEM_PARTS,), _rows(ItemPart.objects, "historical_item__origins__id", multi_valued=True)
         ),
     ),
+    HistoricalItemDescription: (
+        IndexDependency(
+            (IndexType.ITEM_PARTS,), _rows(ItemPart.objects, "historical_item__descriptions__id", multi_valued=True)
+        ),
+    ),
     HistoricalItem: _manuscript_spine("historical_item_id"),
     CurrentItem: _manuscript_spine("current_item_id"),
     Repository: _manuscript_spine("current_item__repository_id"),
     Date: (
-        *_manuscript_spine("historical_item__date_id", hands=False),
-        # A hand document carries its *own* date, and the scribe document its period.
+        *_manuscript_spine("historical_item__date_id"),
+        # A hand document and its graphs carry the hand's *own* date, and the scribe document its period.
         IndexDependency((IndexType.HANDS,), _rows(Hand.objects, "date_id")),
+        IndexDependency((IndexType.GRAPHS,), _rows(Graph.all_objects, "hand__date_id")),
         IndexDependency((IndexType.SCRIBES,), _rows(Scribe.objects, "period_id")),
     ),
     Allograph: _annotation_taxonomy("allograph_id"),
@@ -199,7 +204,13 @@ DEPENDENCIES: dict[type[models.Model], tuple[IndexDependency, ...]] = {
     Feature: _annotation_taxonomy("graphcomponent__features__id", multi_valued=True),
     Position: _annotation_taxonomy("positions__id", multi_valued=True),
     CatalogueNumber: _catalogue_described("historical_item__catalogue_numbers__id"),
-    BibliographicSource: _catalogue_described("historical_item__catalogue_numbers__catalogue_id", multi_valued=True),
+    BibliographicSource: (
+        *_catalogue_described("historical_item__catalogue_numbers__catalogue_id", multi_valued=True),
+        IndexDependency(
+            (IndexType.ITEM_PARTS,),
+            _rows(ItemPart.objects, "historical_item__descriptions__source_id", multi_valued=True),
+        ),
+    ),
     ItemFormat: (IndexDependency((IndexType.ITEM_PARTS,), _rows(ItemPart.objects, "historical_item__format_id")),),
     # A text document lists the granters, beneficiaries and witnesses approved for it.
     CharterEntity: (IndexDependency((IndexType.TEXTS,), _attr("image_text_id")),),

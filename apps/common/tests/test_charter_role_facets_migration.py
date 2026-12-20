@@ -9,7 +9,7 @@ import pytest
 from apps.common.models import AppSettings
 from apps.common.services.site_features import DEFAULT_SITE_FEATURES
 
-migration = import_module("apps.common.migrations.0021_append_charter_role_facets")
+migration = import_module("apps.common.migrations.0024_append_charter_role_facets")
 
 pytestmark = pytest.mark.django_db
 

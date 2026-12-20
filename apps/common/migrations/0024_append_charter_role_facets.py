@@ -56,7 +56,7 @@ def remove_charter_role_facets(apps, schema_editor):
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("common", "0020_alter_editevent_action"),
+        ("common", "0023_append_scribes_date_facet"),
     ]
 
     operations = [

@@ -17,7 +17,11 @@ from .mapping import escape_attr
 from .msdesc import MSDESC_AREAS
 
 
-def wrap_tei_document(body_xml: str, *, title: str, source_note: str) -> str:
+def publication_note(site_title: str) -> str:
+    return escape_attr("Archetype" if site_title == "Archetype" else f"Archetype — {site_title}")
+
+
+def wrap_tei_document(body_xml: str, *, title: str, source_note: str, site_title: str) -> str:
     safe_title = escape_attr(title)
     safe_source = escape_attr(source_note)
     return (
@@ -26,7 +30,7 @@ def wrap_tei_document(body_xml: str, *, title: str, source_note: str) -> str:
         "  <teiHeader>\n"
         "    <fileDesc>\n"
         f"      <titleStmt><title>{safe_title}</title></titleStmt>\n"
-        "      <publicationStmt><p>Archetype — Models of Authority</p></publicationStmt>\n"
+        f"      <publicationStmt><p>{publication_note(site_title)}</p></publicationStmt>\n"
         f"      <sourceDesc><p>{safe_source}</p></sourceDesc>\n"
         "    </fileDesc>\n"
         "  </teiHeader>\n"
@@ -42,6 +46,7 @@ def wrap_msdesc_document(
     *,
     title: str,
     source_note: str = "",
+    site_title: str = "Archetype",
     descriptions: Sequence[str] = (),
 ) -> str:
     """Assemble msDesc area fragments into a standalone TEI P5 document.
@@ -68,7 +73,7 @@ def wrap_msdesc_document(
 
     Fragments are inserted verbatim (they are TEI already, and the root's
     default namespace declaration covers their unprefixed elements); only the
-    caller-supplied ``title``/``source_note`` are escaped. An empty mapping
+    caller-supplied ``title``/``source_note``/``site_title`` are escaped. An empty mapping
     yields an empty ``<msDesc>``, which is well-formed but not schema-valid
     (``msIdentifier`` is mandatory), so callers gate on emptiness rather than
     shipping a stub record.
@@ -89,7 +94,7 @@ def wrap_msdesc_document(
         "    <fileDesc>\n"
         f"      <titleStmt><title>{safe_title}</title></titleStmt>\n"
         "      <publicationStmt>\n"
-        "        <p>Archetype — Models of Authority</p>\n"
+        f"        <p>{publication_note(site_title)}</p>\n"
         f"{source_line}"
         "      </publicationStmt>\n"
         "      <sourceDesc>\n"

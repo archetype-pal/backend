@@ -41,9 +41,27 @@ env = environ.Env(
     MEILISEARCH_INDEX_PREFIX=(str, ""),
     SITE_NAME=(str, "Archetype"),
     FRONTEND_URL=(str, ""),  # empty: the first CORS_ALLOWED_ORIGINS entry
-    HISTORICAL_ITEM_TYPES=(list, ["Agreement", "Charter", "Letter"]),
+    HISTORICAL_ITEM_TYPES=(
+        list,
+        [
+            "Agreement",
+            "Brieve",
+            "Brieve-Charter",
+            "Charter",
+            "Charter/Brieve",
+            "Diploma",
+            "Inquest",
+            "Letter",
+            "Memorandum",
+            "Notification",
+            "Notitia",
+            "Papal letter",
+            "Receipt",
+            "Settlement",
+        ],
+    ),
     HISTORICAL_ITEM_HAIR_TYPES=(list, ["FHFH", "FHHF", "HFFH", "HFHF", "Mixed"]),
-    REPOSITORY_TYPES=(list, ["Library", "Institution", "Person", "Online Resource"]),
+    REPOSITORY_TYPES=(list, ["Library", "Institution", "Person", "Online Resource", "Unknown"]),
     CHARACTER_ITEM_TYPES=(list, ["Majuscule Letter", "Minuscule Letter", "Numeral", "Punctuation", "Symbol", "Accent"]),
     CELERY_BROKER_URL=(str, "redis://redis:6379/0"),
     CELERY_RESULT_BACKEND=(str, "redis://redis:6379/0"),
@@ -111,7 +129,7 @@ env = environ.Env(
     DRF_THROTTLE_ASSIST_RATE=(str, "60/hour"),
     # The self-hosted reader (htr/), e.g. http://htr:8080. Unset, the `kraken` provider refuses every call.
     ML_HTR_URL=(str, ""),
-    # Cache used for cross-process locks (e.g. the search reindex single-flight).
+    # Redis database behind Django's caches: throttle counters, cross-process locks.
     CACHE_URL=(str, "redis://redis:6379/1"),
     # Production HTTPS hardening (only applied when DEBUG is off).
     SECURE_SSL_REDIRECT=(bool, True),
@@ -240,6 +258,7 @@ MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
@@ -271,13 +290,23 @@ TEMPLATES = [
     },
 ]
 
+# The app runs under ASGI (uvicorn), where Django serves each sync view from a
+# fresh worker thread. Persistent connections (conn_max_age > 0) are per thread,
+# so they are never reused or closed there and pile up until Postgres refuses
+# clients ("too many clients already"). Django's guidance for ASGI is to
+# disable them and use the backend's pool instead, which also bounds the
+# connection count per process. Django refuses a pool with conn_max_age > 0.
 DATABASES = {
     "default": dj_database_url.config(
-        conn_max_age=600,
-        conn_health_checks=True,
+        conn_max_age=0,
         default=f"sqlite:///{BASE_DIR / 'local.db'}",
     ),
 }
+if DATABASES["default"]["ENGINE"] == "django.db.backends.postgresql":
+    DATABASES["default"].setdefault("OPTIONS", {})["pool"] = {
+        "min_size": env.int("DB_POOL_MIN_SIZE", default=2),
+        "max_size": env.int("DB_POOL_MAX_SIZE", default=20),
+    }
 
 # Auto-switch to isolated sqlite database while running tests. The
 # USE_SQLITE_FOR_TESTS check is what makes host-run pytest work: conftest.py
@@ -291,19 +320,17 @@ if _RUNNING_TESTS:
         }
     }
 
-# `default` stays in-memory (throttling/tests rely on it and must not need a
-# running Redis). The `locks` alias is a Redis-backed cache used only for the
-# cross-process search-reindex single-flight lock; its callers degrade
-# gracefully when the backend is unavailable (e.g. host tests without Redis).
+# Both caches are in Redis, so every API process shares them: the throttles
+# count a visitor once however many workers run. `default` falls back to process
+# memory while Redis is unreachable. `locks` (the cross-process search-reindex
+# lock, health probes) does not: its callers handle the error themselves.
+_REDIS_CACHE = {
+    "LOCATION": env("CACHE_URL"),
+    "OPTIONS": {"socket_connect_timeout": 1, "socket_timeout": 1},
+}
 CACHES = {
-    "default": {
-        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
-    },
-    "locks": {
-        "BACKEND": "django.core.cache.backends.redis.RedisCache",
-        "LOCATION": env("CACHE_URL"),
-        "OPTIONS": {"socket_connect_timeout": 1, "socket_timeout": 1},
-    },
+    "default": {"BACKEND": "apps.common.cache.FallbackRedisCache", **_REDIS_CACHE},
+    "locks": {"BACKEND": "django.core.cache.backends.redis.RedisCache", **_REDIS_CACHE},
 }
 
 AUTH_PASSWORD_VALIDATORS = [
@@ -361,6 +388,7 @@ DRF_THROTTLE_LEARN_RATE = env("DRF_THROTTLE_LEARN_RATE")
 DRF_THROTTLE_ASSIST_RATE = env("DRF_THROTTLE_ASSIST_RATE")
 
 LANGUAGE_CODE = "en-us"
+LANGUAGES = [("en", "English"), ("fr", "French"), ("de", "German")]
 TIME_ZONE = "UTC"
 USE_I18N = True
 USE_TZ = True
@@ -373,8 +401,8 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_CLASSES": ()
     if DEBUG
     else (
-        "rest_framework.throttling.AnonRateThrottle",
-        "rest_framework.throttling.UserRateThrottle",
+        "apps.common.throttling.VisitorRateThrottle",
+        "apps.common.throttling.AccountRateThrottle",
     ),
     "DEFAULT_THROTTLE_RATES": {}
     if DEBUG

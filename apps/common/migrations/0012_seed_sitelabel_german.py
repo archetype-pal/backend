@@ -25,9 +25,9 @@ DEFAULT_LABELS_DE = {
     "searchCategoryPlaces": "Orte",
     "siteTitle": "Archetype",
     "siteTagline": "Archetype website tag line",
-    "footerLine1": "Fußzeile, erster Abschnitt",
-    "footerLine2": "Fußzeile, zweiter Abschnitt",
-    "footerBottomLine": "Fußzeile, unterer Abschnitt"
+    "footerLine1": "",
+    "footerLine2": "",
+    "footerBottomLine": ""
 }
 
 

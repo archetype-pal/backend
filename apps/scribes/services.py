@@ -1,13 +1,18 @@
 from django.db.models import QuerySet
 
+from apps.common.services.site_features import get_site_features
 from apps.scribes.models import Scribe
 from apps.symbols_structure.models import Allograph
+
+
+def hand_scribe_dating_shown() -> bool:
+    return get_site_features().get("features", {}).get("handScribeDating") is True
 
 
 def optimize_scribe_public_queryset(queryset: QuerySet[Scribe]) -> QuerySet[Scribe]:
     """Prefetch graph/allograph data so idiograph extraction stays query-free."""
     return queryset.select_related("period", "scriptorium").prefetch_related(
-        "hand_set__graph_set__allograph__character"
+        "hand_set__graph_set__allograph__character", "probable_dates"
     )
 
 
