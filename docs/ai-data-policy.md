@@ -179,9 +179,16 @@ trained weights (see below).
    `ML_OPENROUTER_ALLOWED_PROVIDERS` names them. The non-logging restriction
    relies on OpenRouter's account of its upstreams.
 3. **What the hosted providers keep, and for how long, is set by their terms,
-   not by us.** This draft does not state them. They should be read and
-   recorded, with a date, for Anthropic's API and for each upstream OpenRouter
-   may use, before the policy is agreed.
+   not by us.** For Anthropic's API it depends on the model, according to
+   [its documentation](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention),
+   read on 22 December 2026. Claude Opus 5.6, the default (`ML_CLAUDE_MODEL`),
+   "requires 30-day data retention unless your organization is eligible to use
+   it with zero data retention". Claude Fable 5.1, which drafts pages (W1.4)
+   and runs the tutor (W4.4), is a "Covered Model" under the same 30-day rule.
+   A request that does not meet the rule returns a 400 error. Claude Opus 5.5
+   has no such requirement, so an account with zero data retention can use it.
+   The terms of each upstream OpenRouter may use are still to be read and
+   recorded, with a date, before the policy is agreed.
 4. **The trained weights and the training pages.** The letter models are
    fine-tuned on uncleared photographs. Nothing stops anyone publishing the
    weights or the exported pages; only a convention does.

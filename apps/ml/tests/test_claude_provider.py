@@ -66,10 +66,14 @@ class TestPricing:
         # 1000 in + 200 out on Opus 5 at $5/$25 per MTok.
         assert estimate_cost_micros("claude-opus-5", 1000, 200) == 1000 * 5 + 200 * 25
 
-    def test_an_unpriced_model_is_charged_the_dearest_price_so_it_still_meets_a_cap(self):
-        dearest = max(estimate_cost_micros(model, 1000, 200) for model in PRICING)
+    @pytest.mark.parametrize("kind", ["input_tokens", "output_tokens", "cache_reads"])
+    def test_an_unpriced_model_is_charged_the_dearest_price_so_it_still_meets_a_cap(self, kind):
+        # Kind by kind: the two models that share the dearest input price differ
+        # fourfold on cache reads.
+        tokens = {"input_tokens": 0, "output_tokens": 0, kind: 1000}
+        dearest = max(estimate_cost_micros(model, **tokens) for model in PRICING)
 
-        assert estimate_cost_micros("some-future-model", 1000, 200) == dearest
+        assert estimate_cost_micros("some-future-model", **tokens) == dearest
 
     @pytest.mark.parametrize(
         ("model", "dollars_in", "dollars_out"),
@@ -98,9 +102,16 @@ class TestPricing:
         assert estimate_cost_micros("claude-haiku-5-5", 1, 0) == 1
         assert estimate_cost_micros("claude-haiku-5-5", 10, 1) == 2
 
-    def test_a_cache_read_costs_a_tenth_of_an_input_token(self):
-        # Fable 5.1 at $10 per million input tokens: a million read from the cache is $1.
-        assert estimate_cost_micros("claude-fable-5-1", 0, 0, cache_reads=1_000_000) == 1_000_000
+    @pytest.mark.parametrize(
+        ("model", "micros"),
+        [
+            ("claude-fable-5-1", 250_000),  # a fortieth of its input price
+            ("claude-opus-5-6", 200_000),  # a twentieth
+            ("claude-opus-5", 500_000),  # a tenth
+        ],
+    )
+    def test_a_cache_read_is_charged_at_its_own_models_price(self, model, micros):
+        assert estimate_cost_micros(model, 0, 0, cache_reads=1_000_000) == micros
 
     def test_a_write_to_the_five_minute_cache_costs_a_quarter_more(self):
         assert estimate_cost_micros("claude-fable-5-1", 0, 0, cache_writes_5m=1_000_000) == 12_500_000
@@ -146,8 +157,8 @@ class TestTheCall:
         result = self._run(module)
 
         assert result.input_tokens == 1000 + 500 + 300
-        # Opus 5.6 at $4/$20: a read at a tenth, a five-minute write at a quarter more.
-        assert result.cost_micros == 1000 * 4 + 500 * 4 // 10 + -(-300 * 4 * 5 // 4) + 200 * 20
+        # Opus 5.6 at $4/$20: a read at a twentieth, a five-minute write at a quarter more.
+        assert result.cost_micros == 1000 * 4 + 500 * 4 // 20 + -(-300 * 4 * 5 // 4) + 200 * 20
 
     def test_a_write_to_the_hours_cache_is_priced_as_one(self):
         split = SimpleNamespace(ephemeral_5m_input_tokens=100, ephemeral_1h_input_tokens=200)

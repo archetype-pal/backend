@@ -42,11 +42,16 @@ class Price:
 
     input_micros_per_mtok: int
     output_micros_per_mtok: int
+    cache_read_micros_per_mtok: int
 
 
-def usd_per_mtok(input_usd: str, output_usd: str) -> Price:
-    """A price as Anthropic lists it, in dollars per million input and output tokens."""
-    return Price(int(Decimal(input_usd) * 1_000_000), int(Decimal(output_usd) * 1_000_000))
+def usd_per_mtok(input_usd: str, output_usd: str, cache_read_usd: str) -> Price:
+    """A price as Anthropic lists it, in dollars per million input, output and cache-read tokens."""
+    return Price(
+        int(Decimal(input_usd) * 1_000_000),
+        int(Decimal(output_usd) * 1_000_000),
+        int(Decimal(cache_read_usd) * 1_000_000),
+    )
 
 
 # Anthropic's list prices, recorded here rather than fetched so a cost in the
@@ -56,23 +61,22 @@ def usd_per_mtok(input_usd: str, output_usd: str) -> Price:
 # model, so those stay listed. Haiku 5.5 costs more past a 100K-token prompt,
 # which no call here sends.
 PRICING: dict[str, Price] = {
-    "claude-fable-5-1": usd_per_mtok("10", "50"),
-    "claude-fable-5": usd_per_mtok("10", "50"),
-    "claude-opus-5-6": usd_per_mtok("4", "20"),
-    "claude-opus-5-5": usd_per_mtok("4", "20"),
-    "claude-opus-5": usd_per_mtok("5", "25"),
-    "claude-opus-4-8": usd_per_mtok("5", "25"),
-    "claude-sonnet-5-5": usd_per_mtok("2", "10"),
-    "claude-sonnet-5": usd_per_mtok("2", "10"),
-    "claude-haiku-5-5": usd_per_mtok("0.10", "0.50"),
-    "claude-haiku-4-5": usd_per_mtok("1", "5"),
+    "claude-fable-5-1": usd_per_mtok("10", "50", "0.25"),
+    "claude-fable-5": usd_per_mtok("10", "50", "1"),
+    "claude-opus-5-6": usd_per_mtok("4", "20", "0.20"),
+    "claude-opus-5-5": usd_per_mtok("4", "20", "0.20"),
+    "claude-opus-5": usd_per_mtok("5", "25", "0.50"),
+    "claude-opus-4-8": usd_per_mtok("5", "25", "0.50"),
+    "claude-sonnet-5-5": usd_per_mtok("2", "10", "0.10"),
+    "claude-sonnet-5": usd_per_mtok("2", "10", "0.20"),
+    "claude-haiku-5-5": usd_per_mtok("0.10", "0.50", "0.01"),
+    "claude-haiku-4-5": usd_per_mtok("1", "5", "0.10"),
 }
 
 
-# What a cached token costs, as a fraction of an uncached input token: a read
-# a tenth, a write to the five-minute cache a quarter more, and to the hour's
-# cache double. Held as twentieths so that every price stays an integer.
-CACHE_READ_TWENTIETHS = 2
+# What a token written to the prompt cache costs, as a fraction of an uncached
+# input token, whatever the model: a quarter more in the five-minute cache,
+# double in the hour's. Held as twentieths so that every price stays an integer.
 CACHE_WRITE_5M_TWENTIETHS = 25
 CACHE_WRITE_1H_TWENTIETHS = 40
 
@@ -95,12 +99,17 @@ def estimate_cost_micros(
     """
     price = PRICING.get(model)
     if price is None:
-        # Not 0: a model priced at nothing never reaches a spend cap.
+        # Not 0: a model priced at nothing never reaches a spend cap. Dearest by
+        # kind of token, since the dearest input can come with cheap cache reads.
         logger.warning("No price recorded for %s; charging the ledger the dearest listed.", model)
-        price = max(PRICING.values(), key=lambda listed: listed.input_micros_per_mtok)
+        price = Price(
+            max(listed.input_micros_per_mtok for listed in PRICING.values()),
+            max(listed.output_micros_per_mtok for listed in PRICING.values()),
+            max(listed.cache_read_micros_per_mtok for listed in PRICING.values()),
+        )
     per_twenty_million = (
         20 * input_tokens * price.input_micros_per_mtok
-        + CACHE_READ_TWENTIETHS * cache_reads * price.input_micros_per_mtok
+        + 20 * cache_reads * price.cache_read_micros_per_mtok
         + CACHE_WRITE_5M_TWENTIETHS * cache_writes_5m * price.input_micros_per_mtok
         + CACHE_WRITE_1H_TWENTIETHS * cache_writes_1h * price.input_micros_per_mtok
         + 20 * output_tokens * price.output_micros_per_mtok
