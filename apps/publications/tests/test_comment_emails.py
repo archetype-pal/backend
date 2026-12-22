@@ -55,6 +55,7 @@ def test_a_comment_awaiting_approval_is_emailed_to_the_active_superusers(
 def test_a_signed_in_comment_awaiting_approval_is_emailed_too(
     api_client, mailoutbox, django_capture_on_commit_callbacks
 ):
+    SuperuserFactory()
     api_client.force_authenticate(UserFactory(is_staff=True))
 
     with django_capture_on_commit_callbacks(execute=True):
