@@ -76,6 +76,7 @@ class TestPricing:
         [
             ("claude-fable-5-1", 10, 50),
             ("claude-fable-5", 10, 50),
+            ("claude-opus-5-6", 4, 20),
             ("claude-opus-5-5", 4, 20),
             ("claude-opus-4-8", 5, 25),
             ("claude-sonnet-5-5", 2, 10),
@@ -131,7 +132,7 @@ class TestTheCall:
 
         result = self._run(module)
 
-        assert result.model_name == "claude-opus-5-5"
+        assert result.model_name == "claude-opus-5-6"
         assert result.model_version == "msg_01ABC"
         assert result.input_tokens == 1000
         assert result.output_tokens == 200
@@ -145,7 +146,7 @@ class TestTheCall:
         result = self._run(module)
 
         assert result.input_tokens == 1000 + 500 + 300
-        # Opus 5.5 at $4/$20: a read at a tenth, a five-minute write at a quarter more.
+        # Opus 5.6 at $4/$20: a read at a tenth, a five-minute write at a quarter more.
         assert result.cost_micros == 1000 * 4 + 500 * 4 // 10 + -(-300 * 4 * 5 // 4) + 200 * 20
 
     def test_a_write_to_the_hours_cache_is_priced_as_one(self):

@@ -27,7 +27,7 @@ from .null import content_digest
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_MODEL = "claude-opus-5-5"
+DEFAULT_MODEL = "claude-opus-5-6"
 DEFAULT_MAX_TOKENS = 16000
 THINKING_BINDING_BETA = "thinking-binding-controls-2026-08-01"
 
@@ -58,6 +58,7 @@ def usd_per_mtok(input_usd: str, output_usd: str) -> Price:
 PRICING: dict[str, Price] = {
     "claude-fable-5-1": usd_per_mtok("10", "50"),
     "claude-fable-5": usd_per_mtok("10", "50"),
+    "claude-opus-5-6": usd_per_mtok("4", "20"),
     "claude-opus-5-5": usd_per_mtok("4", "20"),
     "claude-opus-5": usd_per_mtok("5", "25"),
     "claude-opus-4-8": usd_per_mtok("5", "25"),
