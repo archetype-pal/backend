@@ -163,6 +163,8 @@ def _billed(response: Any, model: str) -> tuple[int, int, int]:
     When a refusal fallback answers, the top-level usage leaves out the attempt
     that declined; `usage.iterations` lists each attempt with its model. Every
     prompt token counts, cached or not; the cost prices each at its own rate.
+    Some declines before any output are not billed, but nothing in the usage
+    says which, so they are charged too: a spend cap should err that way.
     """
     usage = response.usage
     attempts = [
@@ -185,7 +187,7 @@ def _billed(response: Any, model: str) -> tuple[int, int, int]:
 
 
 def _declined(response: Any, model: str, category: str) -> ProviderError:
-    """A refusal, carrying what it cost: a model that declines has been billed."""
+    """A refusal, carrying what it cost: most are billed like an answer (see `_billed`)."""
     input_tokens, output_tokens, cost = _billed(response, model)
     return ProviderError(
         f"The model declined this request (category: {category}).",
