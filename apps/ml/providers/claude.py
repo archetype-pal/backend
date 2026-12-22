@@ -157,15 +157,41 @@ def _dropped_thinking(response: Any) -> list[dict[str, Any]]:
     return dropped
 
 
+def _billed(response: Any, model: str) -> tuple[int, int, int]:
+    """Prompt tokens, output tokens and cost of every attempt the call made.
+
+    When a refusal fallback answers, the top-level usage leaves out the attempt
+    that declined; `usage.iterations` lists each attempt with its model. Every
+    prompt token counts, cached or not; the cost prices each at its own rate.
+    """
+    usage = response.usage
+    attempts = [
+        (str(entry.model), entry)
+        for entry in getattr(usage, "iterations", None) or []
+        if entry.type in ("message", "fallback_message")
+    ] or [(str(getattr(response, "model", "") or model), usage)]
+    prompt = output = cost = 0
+    for name, spent in attempts:
+        uncached = int(getattr(spent, "input_tokens", 0) or 0)
+        written = int(getattr(spent, "output_tokens", 0) or 0)
+        reads = int(getattr(spent, "cache_read_input_tokens", 0) or 0)
+        writes_5m, writes_1h = _cache_writes(spent)
+        prompt += uncached + reads + writes_5m + writes_1h
+        output += written
+        cost += estimate_cost_micros(
+            name, uncached, written, cache_reads=reads, cache_writes_5m=writes_5m, cache_writes_1h=writes_1h
+        )
+    return prompt, output, cost
+
+
 def _declined(response: Any, model: str, category: str) -> ProviderError:
     """A refusal, carrying what it cost: a model that declines has been billed."""
-    uncached = int(getattr(response.usage, "input_tokens", 0) or 0)
-    output_tokens = int(getattr(response.usage, "output_tokens", 0) or 0)
+    input_tokens, output_tokens, cost = _billed(response, model)
     return ProviderError(
         f"The model declined this request (category: {category}).",
-        input_tokens=uncached,
+        input_tokens=input_tokens,
         output_tokens=output_tokens,
-        cost_micros=estimate_cost_micros(str(getattr(response, "model", "") or model), uncached, output_tokens),
+        cost_micros=cost,
     )
 
 
@@ -283,14 +309,7 @@ class ClaudeProvider:
             if block.type == "tool_use"
         ]
         dropped = _dropped_thinking(response)
-        usage = response.usage
-        uncached = int(getattr(usage, "input_tokens", 0) or 0)
-        output_tokens = int(getattr(usage, "output_tokens", 0) or 0)
-        cache_reads = int(getattr(usage, "cache_read_input_tokens", 0) or 0)
-        writes_5m, writes_1h = _cache_writes(usage)
-        # The ledger counts every token of the prompt, cached or not; the cost
-        # prices each at its own rate.
-        input_tokens = uncached + cache_reads + writes_5m + writes_1h
+        input_tokens, output_tokens, cost_micros = _billed(response, model)
 
         # The model that answered: a refusal fallback can hand the call to
         # another, and the ledger names the one that wrote the answer.
@@ -315,13 +334,6 @@ class ClaudeProvider:
             prompt_hash=content_digest(hashed),
             input_tokens=input_tokens,
             output_tokens=output_tokens,
-            cost_micros=estimate_cost_micros(
-                served,
-                uncached,
-                output_tokens,
-                cache_reads=cache_reads,
-                cache_writes_5m=writes_5m,
-                cache_writes_1h=writes_1h,
-            ),
+            cost_micros=cost_micros,
             cost_currency="USD",
         )

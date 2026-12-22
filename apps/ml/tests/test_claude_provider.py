@@ -31,6 +31,7 @@ def _response(*, text="Sanctio clause identified.", stop_reason="end_turn", mode
             cache_read_input_tokens=usage.get("cache_read", 0),
             cache_creation_input_tokens=usage.get("cache_write", 0),
             cache_creation=usage.get("cache_creation"),
+            iterations=usage.get("iterations"),
         ),
     )
 
@@ -179,14 +180,14 @@ class TestTheCall:
 
     def test_a_refusal_is_an_error_not_an_empty_answer(self):
         """A refusal returns HTTP 200; reading .content would yield nothing."""
-        module = _sdk(_response(text="", stop_reason="refusal"))
+        module = _sdk(_response(text="", stop_reason="refusal", cache_read=500))
 
         with pytest.raises(ProviderError, match="declined") as refused:
             self._run(module)
 
         # Billed all the same, and the caps read the cost from the ledger.
-        assert (refused.value.input_tokens, refused.value.output_tokens) == (1000, 200)
-        assert refused.value.cost_micros > 0
+        assert (refused.value.input_tokens, refused.value.output_tokens) == (1000 + 500, 200)
+        assert refused.value.cost_micros == 1000 * 4 + 500 * 4 // 20 + 200 * 20
 
     def test_a_missing_prompt_is_refused_before_any_call(self):
         module = _sdk(_response())
@@ -289,6 +290,23 @@ class TestTheCall:
         assert module._stream.call_args.kwargs["model"] == "claude-opus-5"
         assert result.model_name == "claude-sonnet-5"
         assert result.cost_micros == 1000 * 2 + 200 * 10
+
+    def test_the_attempt_that_declined_is_billed_beside_the_fallback_that_answered(self):
+        """The top-level usage covers the answer alone."""
+
+        def attempt(kind, model, output):
+            tokens = {"input_tokens": 1000, "output_tokens": output}
+            cached = {"cache_read_input_tokens": 0, "cache_creation_input_tokens": 0, "cache_creation": None}
+            return SimpleNamespace(type=kind, model=model, **tokens, **cached)
+
+        attempts = [attempt("message", "claude-opus-5-6", 50), attempt("fallback_message", "claude-sonnet-5", 200)]
+        module = _sdk(_response(model="claude-sonnet-5", iterations=attempts))
+
+        result = self._run(module)
+
+        assert result.model_name == "claude-sonnet-5"
+        assert (result.input_tokens, result.output_tokens) == (2000, 250)
+        assert result.cost_micros == (1000 * 4 + 50 * 20) + (1000 * 2 + 200 * 10)
 
     def test_a_conversation_is_sent_as_given_with_its_tools(self):
         module = _sdk(_response())

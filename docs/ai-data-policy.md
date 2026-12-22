@@ -3,7 +3,8 @@
 > **Draft, for the project to decide. Not agreed and not published.**
 > The policy is the project's decision, not the code's. This draft is written
 > from what the code on the `ai-programme` branch enforces as of 6 November
-> 2026, so that the decision starts from what is true. Each rule below names
+> 2026 (W3.5, W3.6 and Anthropic's retention rule: 22 December 2026), so that
+> the decision starts from what is true. Each rule below names
 > where it is enforced; the gaps between what is enforced and what a policy
 > needs are listed in [What the code does not decide](#what-the-code-does-not-decide),
 > and the questions only the project can answer in [Decisions](#decisions).
@@ -98,10 +99,11 @@ is on). OpenRouter calls that account "our best knowledge", not a guarantee
 (`apps/ml/providers/openrouter.py`). `ML_OPENROUTER_ALLOWED_PROVIDERS` names
 the upstreams outright, if that is not enough.
 
-### Glyph crops go only to a self-hosted model
+### Glyph vectors are computed only by a self-hosted model
 
-Glyph vectors are computed only by a self-hosted encoder. A hosted provider
-is refused before a crop is fetched (`apps/vision/services/embedding.py`).
+A hosted provider is refused before a crop is fetched
+(`apps/vision/services/embedding.py`). This covers the vectors only: the
+questions about a shape (W3.5, W3.6) do send crops to `claude`.
 
 ### No pixels are published without the archive's written consent
 
