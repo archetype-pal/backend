@@ -42,11 +42,16 @@ class Price:
 
     input_micros_per_mtok: int
     output_micros_per_mtok: int
+    cache_read_micros_per_mtok: int
 
 
-def usd_per_mtok(input_usd: str, output_usd: str) -> Price:
-    """A price as Anthropic lists it, in dollars per million input and output tokens."""
-    return Price(int(Decimal(input_usd) * 1_000_000), int(Decimal(output_usd) * 1_000_000))
+def usd_per_mtok(input_usd: str, output_usd: str, cache_read_usd: str) -> Price:
+    """A price as Anthropic lists it, in dollars per million input, output and cache-read tokens."""
+    return Price(
+        int(Decimal(input_usd) * 1_000_000),
+        int(Decimal(output_usd) * 1_000_000),
+        int(Decimal(cache_read_usd) * 1_000_000),
+    )
 
 
 # Anthropic's list prices, recorded here rather than fetched so a cost in the
@@ -56,23 +61,22 @@ def usd_per_mtok(input_usd: str, output_usd: str) -> Price:
 # model, so those stay listed. Haiku 5.5 costs more past a 100K-token prompt,
 # which no call here sends.
 PRICING: dict[str, Price] = {
-    "claude-fable-5-1": usd_per_mtok("10", "50"),
-    "claude-fable-5": usd_per_mtok("10", "50"),
-    "claude-opus-5-6": usd_per_mtok("4", "20"),
-    "claude-opus-5-5": usd_per_mtok("4", "20"),
-    "claude-opus-5": usd_per_mtok("5", "25"),
-    "claude-opus-4-8": usd_per_mtok("5", "25"),
-    "claude-sonnet-5-5": usd_per_mtok("2", "10"),
-    "claude-sonnet-5": usd_per_mtok("2", "10"),
-    "claude-haiku-5-5": usd_per_mtok("0.10", "0.50"),
-    "claude-haiku-4-5": usd_per_mtok("1", "5"),
+    "claude-fable-5-1": usd_per_mtok("10", "50", "0.25"),
+    "claude-fable-5": usd_per_mtok("10", "50", "1"),
+    "claude-opus-5-6": usd_per_mtok("4", "20", "0.20"),
+    "claude-opus-5-5": usd_per_mtok("4", "20", "0.20"),
+    "claude-opus-5": usd_per_mtok("5", "25", "0.50"),
+    "claude-opus-4-8": usd_per_mtok("5", "25", "0.50"),
+    "claude-sonnet-5-5": usd_per_mtok("2", "10", "0.10"),
+    "claude-sonnet-5": usd_per_mtok("2", "10", "0.20"),
+    "claude-haiku-5-5": usd_per_mtok("0.10", "0.50", "0.01"),
+    "claude-haiku-4-5": usd_per_mtok("1", "5", "0.10"),
 }
 
 
-# What a cached token costs, as a fraction of an uncached input token: a read
-# a tenth, a write to the five-minute cache a quarter more, and to the hour's
-# cache double. Held as twentieths so that every price stays an integer.
-CACHE_READ_TWENTIETHS = 2
+# What a token written to the prompt cache costs, as a fraction of an uncached
+# input token, whatever the model: a quarter more in the five-minute cache,
+# double in the hour's. Held as twentieths so that every price stays an integer.
 CACHE_WRITE_5M_TWENTIETHS = 25
 CACHE_WRITE_1H_TWENTIETHS = 40
 
@@ -95,12 +99,17 @@ def estimate_cost_micros(
     """
     price = PRICING.get(model)
     if price is None:
-        # Not 0: a model priced at nothing never reaches a spend cap.
+        # Not 0: a model priced at nothing never reaches a spend cap. Dearest by
+        # kind of token, since the dearest input can come with cheap cache reads.
         logger.warning("No price recorded for %s; charging the ledger the dearest listed.", model)
-        price = max(PRICING.values(), key=lambda listed: listed.input_micros_per_mtok)
+        price = Price(
+            max(listed.input_micros_per_mtok for listed in PRICING.values()),
+            max(listed.output_micros_per_mtok for listed in PRICING.values()),
+            max(listed.cache_read_micros_per_mtok for listed in PRICING.values()),
+        )
     per_twenty_million = (
         20 * input_tokens * price.input_micros_per_mtok
-        + CACHE_READ_TWENTIETHS * cache_reads * price.input_micros_per_mtok
+        + 20 * cache_reads * price.cache_read_micros_per_mtok
         + CACHE_WRITE_5M_TWENTIETHS * cache_writes_5m * price.input_micros_per_mtok
         + CACHE_WRITE_1H_TWENTIETHS * cache_writes_1h * price.input_micros_per_mtok
         + 20 * output_tokens * price.output_micros_per_mtok
@@ -148,15 +157,43 @@ def _dropped_thinking(response: Any) -> list[dict[str, Any]]:
     return dropped
 
 
+def _billed(response: Any, model: str) -> tuple[int, int, int]:
+    """Prompt tokens, output tokens and cost of every attempt the call made.
+
+    When a refusal fallback answers, the top-level usage leaves out the attempt
+    that declined; `usage.iterations` lists each attempt with its model. Every
+    prompt token counts, cached or not; the cost prices each at its own rate.
+    Some declines before any output are not billed, but nothing in the usage
+    says which, so they are charged too: a spend cap should err that way.
+    """
+    usage = response.usage
+    attempts = [
+        (str(entry.model), entry)
+        for entry in getattr(usage, "iterations", None) or []
+        if entry.type in ("message", "fallback_message")
+    ] or [(str(getattr(response, "model", "") or model), usage)]
+    prompt = output = cost = 0
+    for name, spent in attempts:
+        uncached = int(getattr(spent, "input_tokens", 0) or 0)
+        written = int(getattr(spent, "output_tokens", 0) or 0)
+        reads = int(getattr(spent, "cache_read_input_tokens", 0) or 0)
+        writes_5m, writes_1h = _cache_writes(spent)
+        prompt += uncached + reads + writes_5m + writes_1h
+        output += written
+        cost += estimate_cost_micros(
+            name, uncached, written, cache_reads=reads, cache_writes_5m=writes_5m, cache_writes_1h=writes_1h
+        )
+    return prompt, output, cost
+
+
 def _declined(response: Any, model: str, category: str) -> ProviderError:
-    """A refusal, carrying what it cost: a model that declines has been billed."""
-    uncached = int(getattr(response.usage, "input_tokens", 0) or 0)
-    output_tokens = int(getattr(response.usage, "output_tokens", 0) or 0)
+    """A refusal, carrying what it cost: most are billed like an answer (see `_billed`)."""
+    input_tokens, output_tokens, cost = _billed(response, model)
     return ProviderError(
         f"The model declined this request (category: {category}).",
-        input_tokens=uncached,
+        input_tokens=input_tokens,
         output_tokens=output_tokens,
-        cost_micros=estimate_cost_micros(str(getattr(response, "model", "") or model), uncached, output_tokens),
+        cost_micros=cost,
     )
 
 
@@ -274,14 +311,7 @@ class ClaudeProvider:
             if block.type == "tool_use"
         ]
         dropped = _dropped_thinking(response)
-        usage = response.usage
-        uncached = int(getattr(usage, "input_tokens", 0) or 0)
-        output_tokens = int(getattr(usage, "output_tokens", 0) or 0)
-        cache_reads = int(getattr(usage, "cache_read_input_tokens", 0) or 0)
-        writes_5m, writes_1h = _cache_writes(usage)
-        # The ledger counts every token of the prompt, cached or not; the cost
-        # prices each at its own rate.
-        input_tokens = uncached + cache_reads + writes_5m + writes_1h
+        input_tokens, output_tokens, cost_micros = _billed(response, model)
 
         # The model that answered: a refusal fallback can hand the call to
         # another, and the ledger names the one that wrote the answer.
@@ -306,13 +336,6 @@ class ClaudeProvider:
             prompt_hash=content_digest(hashed),
             input_tokens=input_tokens,
             output_tokens=output_tokens,
-            cost_micros=estimate_cost_micros(
-                served,
-                uncached,
-                output_tokens,
-                cache_reads=cache_reads,
-                cache_writes_5m=writes_5m,
-                cache_writes_1h=writes_1h,
-            ),
+            cost_micros=cost_micros,
             cost_currency="USD",
         )

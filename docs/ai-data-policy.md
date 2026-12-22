@@ -3,7 +3,8 @@
 > **Draft, for the project to decide. Not agreed and not published.**
 > The policy is the project's decision, not the code's. This draft is written
 > from what the code on the `ai-programme` branch enforces as of 6 November
-> 2026, so that the decision starts from what is true. Each rule below names
+> 2026 (W3.5, W3.6 and Anthropic's retention rule: 22 December 2026), so that
+> the decision starts from what is true. Each rule below names
 > where it is enforced; the gaps between what is enforced and what a policy
 > needs are listed in [What the code does not decide](#what-the-code-does-not-decide),
 > and the questions only the project can answer in [Decisions](#decisions).
@@ -50,7 +51,7 @@ inference service reads that flag; it is not a comment.
 
 | Provider | Recipient | Used for |
 | --- | --- | --- |
-| `claude` | Anthropic's API, directly | Drafting a page's transcription (W1.4), the tutor (W4.4), the agent (W3.1) if `ML_AGENT_PROVIDER` names it |
+| `claude` | Anthropic's API, directly | Drafting a page's transcription (W1.4), questions about one shape or annotation (W3.5, W3.6), the tutor (W4.4), the agent (W3.1) if `ML_AGENT_PROVIDER` names it |
 | `openrouter` | OpenRouter, which forwards to an upstream it chooses per request | The agent (W3.1), diplomatic pipelines (phase 2), the HTR baseline and the hosted glyph-detection comparison (commands) |
 
 ## What the code enforces
@@ -98,10 +99,11 @@ is on). OpenRouter calls that account "our best knowledge", not a guarantee
 (`apps/ml/providers/openrouter.py`). `ML_OPENROUTER_ALLOWED_PROVIDERS` names
 the upstreams outright, if that is not enough.
 
-### Glyph crops go only to a self-hosted model
+### Glyph vectors are computed only by a self-hosted model
 
-Glyph vectors are computed only by a self-hosted encoder. A hosted provider
-is refused before a crop is fetched (`apps/vision/services/embedding.py`).
+A hosted provider is refused before a crop is fetched
+(`apps/vision/services/embedding.py`). This covers the vectors only: the
+questions about a shape (W3.5, W3.6) do send crops to `claude`.
 
 ### No pixels are published without the archive's written consent
 
@@ -162,6 +164,8 @@ trained weights (see below).
 | Drafting a page's transcription (W1.4) | A manager, one page at a time | `claude` | **The page's photograph** (up to 2,576 px) |
 | HTR baseline and evaluation (W1.4, `htr_baseline`) | Command | `openrouter` by default; `kraken` or `claude` if named | **Page photographs**, unless run with `kraken` |
 | Hosted glyph detection (W1.1, kept for comparison) | Command | `openrouter` | **Page photographs** |
+| Asking what a shape is (W3.5) | An annotator, one shape at a time, throttled | `claude` | **The page's photograph and a close-up**, with what the record holds about the image, its texts included |
+| Explaining an annotation (W3.6) | Anyone signed in, one annotation at a time, throttled | `claude` | The same, and **crops of up to four other examples of the letter** |
 | The tutor (W4.4) | Anyone, throttled; an upload needs a sign-in by default | `claude` | **Corpus photographs, and the student's own picture** |
 | The agent (W3.1) | Anyone, throttled | `ML_AGENT_PROVIDER`: `openrouter` by default, or `claude` | The question, and the corpus text and records its tools look up |
 | Diplomatic pipelines (phase 2) | Command | `openrouter` by default | **Charter texts** |
@@ -179,14 +183,23 @@ trained weights (see below).
    `ML_OPENROUTER_ALLOWED_PROVIDERS` names them. The non-logging restriction
    relies on OpenRouter's account of its upstreams.
 3. **What the hosted providers keep, and for how long, is set by their terms,
-   not by us.** This draft does not state them. They should be read and
-   recorded, with a date, for Anthropic's API and for each upstream OpenRouter
-   may use, before the policy is agreed.
+   not by us.** For Anthropic's API it depends on the model, by its
+   documentation as read on 22 December 2026. Claude Opus 5.6, the default
+   (`ML_CLAUDE_MODEL`),
+   ["requires 30-day data retention unless your organization is eligible to use it with zero data retention"](https://platform.claude.com/docs/en/models/opus-5-6/overview).
+   Claude Fable 5.1, which drafts pages (W1.4) and runs the tutor (W4.4), is a
+   "Covered Model" under
+   [the same 30-day rule](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention).
+   A request that does not meet the rule returns a 400 error. Claude Opus 5.5
+   has no such requirement, so an account with zero data retention can use it.
+   The terms of each upstream OpenRouter may use are still to be read and
+   recorded, with a date, before the policy is agreed.
 4. **The trained weights and the training pages.** The letter models are
    fine-tuned on uncleared photographs. Nothing stops anyone publishing the
    weights or the exported pages; only a convention does.
 5. **Texts.** Transcriptions and edition texts are sent to hosted models by
-   the agent and the diplomatic pipelines. Nothing distinguishes texts whose
+   the agent, the diplomatic pipelines and the questions about a shape (W3.5,
+   W3.6). Nothing distinguishes texts whose
    rights are the project's own from texts taken from a published edition.
 
 ## Decisions

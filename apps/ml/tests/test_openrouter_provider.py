@@ -128,7 +128,8 @@ class TestReporting:
     def test_a_missing_cost_is_estimated_so_it_still_meets_a_cap(self, keyed):
         module = _sdk(_response(cost=None))
 
-        assert _run(module).cost_micros > 0
+        # At the dearest listed prices, $10/$50 per million tokens.
+        assert _run(module).cost_micros == 1000 * 10 + 200 * 50
 
     def test_the_upstream_that_served_it_is_recorded(self, keyed):
         """For a router, 'which model produced this' means which upstream ran."""
