@@ -201,3 +201,9 @@ class PasswordValidationTests(UserManagementAPITestCase):
                 self.member.refresh_from_db()
                 self.assertTrue(self.member.check_password(OLD_PASSWORD))
                 self.assertEqual(self._profile_status(self.member_token.key), status.HTTP_200_OK)
+
+
+class FreshInstallTests(APITestCase):
+    def test_a_fresh_install_has_no_accounts(self):
+        # The migrations built this database, as they build a new site's.
+        self.assertFalse(User.objects.exists())

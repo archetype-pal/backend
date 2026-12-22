@@ -22,6 +22,7 @@ The backend runs in Docker Compose. Use the [justfile](justfile) recipes; `just`
 1. Copy env: `cp config/test.env config/.env`
 2. Start services: `just up` (or `just up-bg` for background)
 3. First run: `just migrate`, then `just sync-all-search-indexes` to create and fill the search indexes
+4. Create the first admin account, since a new database has none: `docker compose --env-file config/.env run --rm api python manage.py createsuperuser`
 
 The API is then on `http://localhost:8000`. Calling `docker compose` directly needs `--env-file config/.env`; the recipes pass it for you.
 

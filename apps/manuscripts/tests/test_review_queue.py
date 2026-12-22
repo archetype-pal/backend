@@ -279,7 +279,10 @@ class TestImageTextBulkAction:
         assert text.review_assignee_id is None
 
     @pytest.mark.parametrize("assignee", [999_999, "1", True])
-    def test_bulk_transition_with_an_unknown_reviewer_is_400_and_moves_nothing(self, management_client, assignee):
+    def test_bulk_transition_with_an_unknown_reviewer_is_400_and_moves_nothing(
+        self, management_client, django_user_model, assignee
+    ):
+        django_user_model.objects.get_or_create(pk=1)  # the account "1" and True must not be taken for
         text = ImageTextFactory(status=ImageText.Status.DRAFT)
         response = management_client.post(
             self._url(),
