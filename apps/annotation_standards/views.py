@@ -80,7 +80,7 @@ def _load_item_part_iiif_data(request: Request, item_part_id: int):
     text.
     """
     item_part = get_object_or_404(ItemPart, pk=item_part_id)
-    images = list(ItemImage.objects.filter(item_part=item_part).order_by("locus", "id"))
+    images = list(ItemImage.objects.filter(item_part=item_part).in_reading_order())
     image_ids = [img.id for img in images]
 
     texts_qs = ImageText.objects.filter(item_image_id__in=image_ids).visible_to(request.user)

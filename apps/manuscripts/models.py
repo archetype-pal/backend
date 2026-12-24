@@ -340,6 +340,24 @@ class ItemImageQuerySet(models.QuerySet):
             return self
         return self.filter(item_part_id__gte=ItemPart.FIRST_REAL_ID)  # type: ignore[no-any-return]
 
+    def in_reading_order(self) -> ItemImageQuerySet:
+        """Each part's images as a charter is read: face, dorse, seals, then any other locus.
+
+        Goes by how the locus starts, so "face: raking" stays with the face.
+        """
+
+        def starts_with(*words: str) -> models.Q:
+            return models.Q(*[("locus__istartswith", word) for word in words], _connector=models.Q.OR)
+
+        side = models.Case(
+            models.When(starts_with("face", "recto", "front"), then=0),
+            models.When(starts_with("dorse", "verso", "back"), then=1),
+            models.When(starts_with("seal"), then=2),
+            default=3,
+            output_field=models.IntegerField(),
+        )
+        return self.order_by("item_part", side, "locus", "id")  # type: ignore[no-any-return]
+
 
 class ItemImage(models.Model):
     item_part = models.ForeignKey(ItemPart, related_name="images", on_delete=models.CASCADE)
