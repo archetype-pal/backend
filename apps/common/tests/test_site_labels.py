@@ -43,7 +43,14 @@ class TestSiteLabelsGet:
         labels = api_client.get(URL).data["labels"]
 
         assert labels["siteTitle"] == {"en": "Archetype", "fr": "Archetype", "de": "Archetype"}
-        for hidden in ("homeAboutUrl", "homeContextUrl", "footerLine1", "footerLine2", "footerBottomLine"):
+        for hidden in (
+            "siteTagline",
+            "homeAboutUrl",
+            "homeContextUrl",
+            "footerLine1",
+            "footerLine2",
+            "footerBottomLine",
+        ):
             assert labels[hidden] == {"en": "", "fr": "", "de": ""}
         seeded = json.dumps(labels, ensure_ascii=False).lower()
         assert [word for word in ("authority", "scot", "charter", "government", "ddh") if word in seeded] == []

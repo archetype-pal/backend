@@ -5,6 +5,7 @@ can gate a release or a training run.
 
     manage.py date_audit
     manage.py date_audit --strict
+    manage.py date_audit --earliest 1000 --latest 1400
 """
 
 from django.core.management.base import BaseCommand
@@ -21,14 +22,16 @@ class Command(BaseCommand):
             action="store_true",
             help="Exit non-zero if any dating is internally inconsistent.",
         )
+        parser.add_argument("--earliest", type=int, help="First plausible year of this corpus.")
+        parser.add_argument("--latest", type=int, help="Last plausible year of this corpus.")
         parser.add_argument("--limit", type=int, default=10, help="Rows to print per problem kind.")
 
     def handle(self, *args, **options) -> None:
-        audit = dating.run()
+        audit = dating.run(earliest=options["earliest"], latest=options["latest"])
         limit = options["limit"]
 
         self.stdout.write("--- corpus datings ---")
-        self.stdout.write(f"  {audit.dates} distinct datings across {audit.items_with_a_date} charters")
+        self.stdout.write(f"  {audit.dates} distinct datings across {audit.items_with_a_date} items")
 
         kinds = (
             ("inverted", "cannot be true — lower bound after upper"),
@@ -56,7 +59,7 @@ class Command(BaseCommand):
         if not audit.provenance_recorded:
             self.stdout.write(
                 self.style.WARNING(
-                    "  No dating records its provenance, so the charters dated independently of "
+                    "  No dating records its provenance, so the items dated independently of "
                     "their script cannot be told from those dated by reading it. Learning "
                     "date-from-script on this corpus would train on the palaeographer's own "
                     "judgement and then report it back as a discovery. W4.1 is blocked on "

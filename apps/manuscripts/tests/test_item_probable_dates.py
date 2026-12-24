@@ -42,7 +42,7 @@ def _probable_dates(management_client, item: HistoricalItem) -> list[int]:
 
 def test_an_item_is_created_with_probable_dates_listed_earliest_first(management_client):
     ordered = _dates_out_of_label_and_id_order()
-    item_type = HistoricalItem._meta.get_field("type").choices[0][0]
+    item_type = next(iter(HistoricalItem.type_choices()))
 
     response = management_client.post(
         ITEMS_URL,
@@ -101,7 +101,7 @@ def test_the_attributed_date_cannot_also_be_a_probable_date(management_client):
 
 def test_the_attributed_date_cannot_be_listed_on_a_new_item(management_client):
     date = DateFactory()
-    item_type = HistoricalItem._meta.get_field("type").choices[0][0]
+    item_type = next(iter(HistoricalItem.type_choices()))
 
     response = management_client.post(
         ITEMS_URL, {"type": item_type, "date": date.pk, "probable_dates": [date.pk]}, format="json"

@@ -39,7 +39,9 @@ class TestFindsWhatCannotBeTrue:
     def test_a_date_outside_the_corpus_period_is_caught(self):
         _date("1867", 1867, 1867)
 
-        assert len(dating.run().by_kind("out_of_era")) == 1
+        assert len(dating.run(latest=1400).by_kind("out_of_era")) == 1
+        assert len(dating.run(earliest=1900).by_kind("out_of_era")) == 1
+        assert dating.run().problems == []
 
     def test_a_label_naming_years_outside_its_bounds_is_caught(self):
         """The label is what a scholar wrote; the bounds are what a model reads."""

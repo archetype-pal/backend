@@ -23,9 +23,13 @@ def _choices(labels: list[str]) -> list[tuple[str, str]]:
     return [(label.lower(), label) for label in labels]
 
 
+def type_label(value: str) -> str:
+    return value[:1].upper() + value[1:].lower()
+
+
 def _type_choices(labels: list[str]) -> list[tuple[str, str]]:
     """`(value, label)` pairs for a type vocabulary: stored lower-cased, shown with its first letter capitalised."""
-    return [(label.lower(), label[:1].upper() + label[1:].lower()) for label in labels]
+    return [(label.lower(), type_label(label)) for label in labels]
 
 
 class Repository(models.Model):
@@ -78,10 +82,8 @@ class CurrentItem(models.Model):
 
 
 class HistoricalItem(models.Model):
-    type = models.CharField(
-        max_length=20,
-        choices=_type_choices(settings.HISTORICAL_ITEM_TYPES),
-    )
+    # No `choices`: which types a site offers is a setting, and a record keeps the one it has.
+    type = models.CharField(max_length=20)
     format = models.ForeignKey(ItemFormat, null=True, blank=True, on_delete=models.SET_NULL)
     language = models.CharField(max_length=100, null=True, blank=True)
 
@@ -106,6 +108,15 @@ class HistoricalItem(models.Model):
     class Meta:
         verbose_name = "Historical Item"
         ordering = ["id"]
+
+    @classmethod
+    def type_choices(cls) -> dict[str, str]:
+        """The types on offer, by stored value: the site's own list, then any other that a record has."""
+        used = cls.objects.order_by("type").values_list("type", flat=True).distinct()
+        return dict(_type_choices([*settings.HISTORICAL_ITEM_TYPES, *filter(None, used)]))
+
+    def get_type_display(self) -> str:
+        return type_label(self.type or "")
 
     def get_catalogue_numbers_display(self) -> str:
         # Prefix each number with its (abbreviated) source, e.g. "Ker 236" — a bare

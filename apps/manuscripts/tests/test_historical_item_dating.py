@@ -36,7 +36,7 @@ def test_changing_the_date_keeps_the_dating(management_client):
 
 
 def test_the_dating_is_saved_on_an_item_with_no_date(management_client):
-    item_type = HistoricalItem._meta.get_field("type").choices[0][0]
+    item_type = next(iter(HistoricalItem.type_choices()))
 
     response = management_client.post(ITEMS_URL, {"type": item_type, "date": None, **DATING}, format="json")
 
@@ -74,7 +74,7 @@ def test_both_apis_show_the_dating_and_empty_strings_when_there_is_none(manageme
 
 
 def test_a_raw_insert_naming_neither_column_reads_back_empty_strings():
-    item_type = HistoricalItem._meta.get_field("type").choices[0][0]
+    item_type = next(iter(HistoricalItem.type_choices()))
     with connection.cursor() as cursor:
         cursor.execute(
             "INSERT INTO manuscripts_historicalitem (type, format_id, language, hair_type, date_id) "
