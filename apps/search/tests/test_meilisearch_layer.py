@@ -88,6 +88,7 @@ class TestApplyIndexSettings:
         writer._apply_index_settings("texts", IndexType.TEXTS)
 
         index.update_typo_tolerance.assert_called_once_with({"disableOnNumbers": True})
+        assert index.update_ranking_rules.call_args.args[0][:2] == ["words", "sort"]
         index.update_searchable_attributes.assert_called_once()
         index.update_filterable_attributes.assert_called_once()
         index.update_pagination_settings.assert_called_once()

@@ -231,3 +231,22 @@ class TestSearchRetrieveAPI:
         assert response.status_code == status.HTTP_200_OK
         assert response.data["id"] == 1
         assert "shelfmark" in response.data
+
+
+@pytest.mark.django_db
+def test_a_chosen_sort_holds_when_there_is_a_keyword(api_client, meilisearch_indexes):
+    # The later one matches better: its words stand together.
+    _seed_documents(
+        IndexType.TEXTS,
+        [
+            {"id": 900001, "content": "rex Zalexander", "date_min": 1231, "date_max": 1231},
+            {"id": 900002, "content": "rex Scottorum dominus noster Zalexander", "date_min": 1113, "date_max": 1113},
+        ],
+    )
+
+    def ids(**params):
+        response = api_client.get("/api/v1/search/texts/", {"q": "rex Zalexander", **params})
+        return [row["id"] for row in response.data["results"] if row["id"] > 900000]
+
+    assert ids() == [900001, 900002]
+    assert ids(ordering="date_min") == [900002, 900001]
