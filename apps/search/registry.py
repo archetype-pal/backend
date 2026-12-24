@@ -159,7 +159,8 @@ INDEX_REGISTRY: dict[IndexType, IndexRegistration] = {
             "historical_item__catalogue_numbers__catalogue",
             "historical_item__descriptions__source",
             "historical_item__origins__place",
-            "images",
+            # The first is the picture on the search card.
+            Prefetch("images", queryset=ItemImage.objects.in_reading_order()),
             "msdesc_areas",
         ),
         queryset_filter={"pk__gte": ItemPart.FIRST_REAL_ID},

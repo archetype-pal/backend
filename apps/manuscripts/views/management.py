@@ -140,7 +140,7 @@ class ItemPartManagementViewSet(ManagementViewSet):
 
 
 class ItemImageManagementViewSet(ManagementViewSet):
-    queryset = with_annotation_count(ItemImage.objects.all()).prefetch_related(
+    queryset = with_annotation_count(ItemImage.objects.in_reading_order()).prefetch_related(
         Prefetch("texts", queryset=image_text_management_queryset(ImageText.objects.all())), "tags"
     )
     serializer_class = ItemImageManagementSerializer
