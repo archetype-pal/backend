@@ -53,7 +53,7 @@ class TestMultiSearch:
         reader.search(IndexType.ITEM_IMAGES, SearchQuery(sort_spec=SortSpec("shelfmark", ascending=False)))
 
         options = reader._client.index.return_value.search.call_args.args[1]
-        assert options["sort"] == ["shelfmark_sort:desc"]
+        assert options["sort"] == ["shelfmark_sort:desc", "locus_sort:desc"]
 
     def test_a_shelfmark_sort_on_item_parts_breaks_ties_by_locus(self, mock_reader):
         reader = mock_reader

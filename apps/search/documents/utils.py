@@ -3,6 +3,7 @@ import re
 
 from apps.annotations.models import Graph
 from apps.common.text import collapse_whitespace
+from apps.manuscripts.models import reading_rank
 
 
 def get_attr(obj, path: str):
@@ -56,6 +57,11 @@ def natural_sort_key(value: str | None) -> str | None:
     return _DIGIT_RUN.sub(lambda match: match.group(0).zfill(8), value).casefold()
 
 
+def locus_sort_key(locus: str | None) -> str | None:
+    """Sorts an image's locus as its manuscript shows it: face, dorse, seals, then `3r` before `27r`."""
+    return f"{reading_rank(locus)} {natural_sort_key(locus)}" if locus else None
+
+
 def manuscript_context(item_part) -> dict:
     """The manuscript fields every document copies from its ItemPart.
 
@@ -105,6 +111,7 @@ def text_context(image_text) -> dict:
         **manuscript_context(item_part),
         "catalogue_numbers": catalogue_numbers(historical_item),
         "locus": item_image.locus if item_image else "",
+        "locus_sort": locus_sort_key(item_image.locus) if item_image else None,
         "status": image_text.status,
         "thumbnail_iiif": item_image.image.iiif.info if item_image else None,
     }

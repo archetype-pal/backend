@@ -1,3 +1,6 @@
+import html
+
+from apps.common.text import collapse_whitespace
 from apps.search.documents.utils import (
     catalogue_numbers,
     date_fields,
@@ -9,11 +12,14 @@ from apps.search.documents.utils import (
 
 def build_hand_document(obj) -> dict:
     place_str = obj.place.name if obj.place else None
-    description_str = " ".join(strip_html_for_search(d.content) for d in obj.descriptions.all() if d.content)
+    description_str = collapse_whitespace(
+        " ".join(html.unescape(strip_html_for_search(d.content)) for d in obj.descriptions.all() if d.content)
+    )
     context = manuscript_context(obj.item_part)
     doc = {
         "id": obj.id,
         "name": obj.name,
+        "scribe": None if obj.scribe.is_placeholder else obj.scribe.name,
         "place": place_str or "",
         "description": description_str or "",
         "repository_name": context["repository_name"],

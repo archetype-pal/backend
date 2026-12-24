@@ -856,6 +856,16 @@ class TestFurtherDenormalizations:
 
         assert ("scribes", [scribe.pk]) in enqueued
 
+    def test_a_hand_is_synced_through_its_scribe(self, enqueued, django_capture_on_commit_callbacks):
+        hand = HandFactory()
+        enqueued.clear()
+
+        with django_capture_on_commit_callbacks(execute=True):
+            hand.scribe.name = "Eadwig Basan"
+            hand.scribe.save(update_fields=["name"])
+
+        assert ("hands", [hand.pk]) in enqueued
+
     def test_a_hand_is_synced_through_its_descriptions(self, enqueued, django_capture_on_commit_callbacks):
         from apps.scribes.tests.factories import HandDescriptionFactory, HandFactory
 

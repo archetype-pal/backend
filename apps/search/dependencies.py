@@ -167,6 +167,7 @@ DEPENDENCIES: dict[type[models.Model], tuple[IndexDependency, ...]] = {
     ),
     Scribe: (
         IndexDependency((IndexType.SCRIBES,), _attr("pk")),
+        IndexDependency((IndexType.HANDS,), _rows(Hand.objects, "scribe_id")),
         IndexDependency((IndexType.GRAPHS,), _rows(Graph.all_objects, "hand__scribe_id")),
     ),
     ItemPart: (
