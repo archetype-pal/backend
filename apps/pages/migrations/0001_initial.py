@@ -4,7 +4,7 @@ from django.db import migrations, models
 # next-intl (`about.about`, `about.historicalContext`, `about.accessibilityTitle`)
 # and are hardcoded here to match those strings. Body content is seeded with a
 # plain placeholder — edit the real body text via the Pages backoffice UI.
-PLACEHOLDER_CONTENT = {"en": "<p>Content coming soon.</p>", "fr": "<p>Contenu à venir.</p>"}
+PLACEHOLDER_CONTENT = {"en": "<p>Content coming soon.</p>", "fr": "<p>Contenu à venir.</p>", "de": "<p>Inhalt folgt.</p>"}
 
 # The two pages flagged for quick links are the ones the frontend's footer column
 # used to hardcode; its search link is a static route, not a Page, so it has no
@@ -12,19 +12,23 @@ PLACEHOLDER_CONTENT = {"en": "<p>Content coming soon.</p>", "fr": "<p>Contenu à
 LEGACY_ABOUT_PAGES = [
     {
         "slug": "about-the-project",
-        "title": {"en": "About the Project", "fr": "À propos du projet"},
+        "title": {"en": "About the Project", "fr": "À propos du projet", "de": "Über das Projekt"},
         "order": 1,
         "include_in_quick_link": True,
     },
     {
         "slug": "historical-context",
-        "title": {"en": "Historical Context", "fr": "Contexte historique"},
+        "title": {"en": "Historical Context", "fr": "Contexte historique", "de": "Historischer Kontext"},
         "order": 2,
         "include_in_quick_link": False,
     },
     {
         "slug": "accessibility",
-        "title": {"en": "Accessibility Statement", "fr": "Déclaration d'accessibilité"},
+        "title": {
+            "en": "Accessibility Statement",
+            "fr": "Déclaration d'accessibilité",
+            "de": "Erklärung zur Barrierefreiheit",
+        },
         "order": 3,
         "include_in_quick_link": True,
     },
