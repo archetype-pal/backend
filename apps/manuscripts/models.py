@@ -40,7 +40,7 @@ class Repository(models.Model):
     # The copyright notice for this repository's images: `attribution` is the text shown with
     # them, `rights_statement` the licence or rights page (a URI, as IIIF Presentation 3.0 requires).
     rights_statement = models.URLField(blank=True, default="", db_default="")
-    attribution = models.CharField(max_length=255, blank=True, default="", db_default="")
+    attribution = models.TextField(blank=True, default="", db_default="")
     # Staff-only: who was asked, when, and what they answered.
     rights_notes = models.TextField(blank=True, default="", db_default="")
 
@@ -367,7 +367,7 @@ class ItemImage(models.Model):
     # Only for an image whose terms differ from its repository's; empty inherits them
     # (`services.rights.resolve`).
     rights_statement = models.URLField(blank=True, default="", db_default="")
-    attribution = models.CharField(max_length=255, blank=True, default="", db_default="")
+    attribution = models.TextField(blank=True, default="", db_default="")
 
     objects = ItemImageQuerySet.as_manager()
 

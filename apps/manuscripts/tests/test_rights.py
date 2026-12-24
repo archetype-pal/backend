@@ -90,3 +90,16 @@ def test_staff_override_the_notice_on_an_image_and_go_back_to_the_repository_one
     # The management row carries only the override, so the form can tell it from the inherited notice.
     assert response.data["attribution"] == ""
     assert api_client.get(f"{IMAGES_URL}{image.pk}/").data["rights"]["attribution"] == "© Example Archive"
+
+
+@pytest.mark.django_db
+def test_a_repository_takes_a_provider_notice_of_any_length(api_client, management_client):
+    image = _image()
+    notice = "© The British Library Board. " + "The image may be used for research. " * 12
+
+    saved = management_client.patch(
+        f"{MANAGEMENT_URL}repositories/{image.item_part.current_item.repository_id}/", {"attribution": notice.strip()}
+    )
+
+    assert saved.status_code == 200, saved.data
+    assert api_client.get(f"{IMAGES_URL}{image.pk}/").data["rights"]["attribution"] == notice.strip()
