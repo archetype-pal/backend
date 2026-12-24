@@ -24,7 +24,7 @@ DEFAULT_LABELS_DE = {
     "searchCategoryPeople": "Personen",
     "searchCategoryPlaces": "Orte",
     "siteTitle": "Archetype",
-    "siteTagline": "Archetype website tag line",
+    "siteTagline": "",
     "footerLine1": "",
     "footerLine2": "",
     "footerBottomLine": ""
