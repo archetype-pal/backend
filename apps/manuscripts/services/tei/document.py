@@ -16,22 +16,35 @@ from collections.abc import Mapping, Sequence
 from .mapping import escape_attr
 from .msdesc import MSDESC_AREAS
 
+TEI_ALL = "https://tei-c.org/release/xml/tei/custom/schema/relaxng/tei_all.rng"
+
 
 def publication_note(site_title: str) -> str:
     return escape_attr("Archetype" if site_title == "Archetype" else f"Archetype — {site_title}")
 
 
-def wrap_tei_document(body_xml: str, *, title: str, source_note: str, site_title: str) -> str:
-    safe_title = escape_attr(title)
-    safe_source = escape_attr(source_note)
+def wrap_tei_document(body_xml: str, *, title: str, manuscript: Mapping[str, str], url: str, site_title: str) -> str:
+    """``manuscript`` holds the `msIdentifier` children by element name; empty ones are left out."""
+    identifier = "".join(
+        f"<{tag}{' type="shelfmark"' if tag == 'idno' else ''}>{escape_attr(value)}</{tag}>"
+        for tag in ("settlement", "repository", "idno")
+        if (value := manuscript.get(tag))
+    )
+    source = (
+        f"<msDesc><msIdentifier>{identifier}</msIdentifier></msDesc>" if identifier else f"<p>{escape_attr(title)}</p>"
+    )
     return (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
+        f'<?xml-model href="{TEI_ALL}" type="application/xml" schematypens="http://relaxng.org/ns/structure/1.0"?>\n'
         '<TEI xmlns="http://www.tei-c.org/ns/1.0">\n'
         "  <teiHeader>\n"
         "    <fileDesc>\n"
-        f"      <titleStmt><title>{safe_title}</title></titleStmt>\n"
-        f"      <publicationStmt><p>{publication_note(site_title)}</p></publicationStmt>\n"
-        f"      <sourceDesc><p>{safe_source}</p></sourceDesc>\n"
+        f"      <titleStmt><title>{escape_attr(title)}</title></titleStmt>\n"
+        "      <publicationStmt>\n"
+        f"        <publisher>{publication_note(site_title)}</publisher>\n"
+        f'        <idno type="URI">{escape_attr(url)}</idno>\n'
+        "      </publicationStmt>\n"
+        f"      <sourceDesc>{source}</sourceDesc>\n"
         "    </fileDesc>\n"
         "  </teiHeader>\n"
         "  <text>\n"

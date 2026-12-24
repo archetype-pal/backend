@@ -11,7 +11,6 @@ from rest_framework.viewsets import ReadOnlyModelViewSet
 
 from apps.annotations.models import Graph
 from apps.common.serializers import validated_data
-from apps.common.services.site_labels import get_site_title
 from apps.common.viewsets import ActionSerializerMixin
 from apps.manuscripts.models import ImageText, ItemImage, ItemPart, TextItemPart
 from apps.manuscripts.serializers.actions import TeiContentSerializer
@@ -21,8 +20,8 @@ from apps.manuscripts.serializers.public import (
     ItemPartDetailSerializer,
     ItemPartListSerializer,
 )
-from apps.manuscripts.services.tei import data_dpt_to_tei, format_tei, validate_tei_wellformed
-from apps.manuscripts.services.tei.document import wrap_tei_document
+from apps.manuscripts.services.tei import format_tei, validate_tei_wellformed
+from apps.manuscripts.services.tei.export import export_image_text
 
 from ._shared import msdesc_tei_response, tei_attachment
 
@@ -119,20 +118,11 @@ class ImageTextViewSet(ReadOnlyModelViewSet):
     def tei(self, request: Request, pk: str | None = None) -> HttpResponse:
         """Download the text as a standalone TEI P5 document.
 
-        The stored content is TEI; it still passes through ``data_dpt_to_tei``,
-        which converts any leftover ``data-dpt`` span and leaves TEI as it is.
         Visibility follows ``get_queryset`` — anonymous callers only reach
         Live/Reviewed rows; Draft/Review 404 for them.
         """
         obj = self.get_object()
-        locus = obj.item_image.locus or f"image {obj.item_image_id}"
-        document = wrap_tei_document(
-            data_dpt_to_tei(obj.content or ""),
-            title=f"{obj.get_type_display()} — {locus}",
-            source_note=f"Archetype ImageText #{obj.pk}.",
-            site_title=get_site_title(),
-        )
-        return tei_attachment(document, f"imagetext-{obj.pk}.tei")
+        return tei_attachment(export_image_text(obj), f"imagetext-{obj.pk}.tei")
 
     @action(detail=False, methods=["post"], url_path="validate-tei")
     def validate_tei(self, request: Request) -> Response:
