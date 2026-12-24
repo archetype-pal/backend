@@ -25,6 +25,11 @@ def test_public_api(part):
     assert [image["locus"] for image in response.data["results"]] == READING_ORDER
 
 
+def test_backoffice_images(part, management_client):
+    response = management_client.get("/api/v1/manuscripts/management/item-images/", {"item_part": part.id})
+    assert [image["locus"] for image in response.data["results"]] == READING_ORDER
+
+
 def test_manifest(part):
     manifest = APIClient().get(f"/api/v1/iiif/item-parts/{part.id}/manifest").json()
     unnamed = f"Image {ItemImage.objects.get(locus='').id}"
