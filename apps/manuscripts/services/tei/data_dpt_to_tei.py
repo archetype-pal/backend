@@ -2,14 +2,14 @@
 
 A buffered-node HTML rewriter: `data-dpt` spans are renamed to their TEI
 element and re-attributed; every other node (text, entities, `<p>`, `<em>`,
-`<a>`, plain `<span>`, `<br>`, comments) is re-emitted byte-for-byte. The
+`<a>`, plain `<span>`, `<br>`, comments) is re-emitted as it was. The
 inverse is `tei_to_data_dpt`; round-trip fidelity is asserted in tests.
 """
 
 from html import unescape
 from typing import Any
 
-from .mapping import DPT_TO_TEI, GRAPH_ID_PREFIX, render_attrs
+from .mapping import CANONICAL_CASE, DPT_TO_TEI, GRAPH_ID_PREFIX, render_attrs
 from .rewriters import BufferedRewriter, attr_dict
 
 # Entities that are valid in XML and must stay escaped. Every other HTML named
@@ -47,7 +47,8 @@ def _render_forward(node: dict[str, Any]) -> str:
 
     dpt = attr_map.get("data-dpt")
     if tag != "span" or not dpt or dpt not in DPT_TO_TEI:
-        # Passthrough: re-emit exactly as parsed.
+        # Passthrough: re-emit as parsed, with the case HTMLParser folded put back.
+        tag = CANONICAL_CASE.get(tag, tag)
         return f"<{tag}{render_attrs(node['attrs'])}>{inner}</{tag}>"
 
     tei_tag = DPT_TO_TEI[dpt]

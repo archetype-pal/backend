@@ -1,13 +1,40 @@
-"""Assemble a part's msDesc areas (and linked-prose descriptions) into a TEI P5 document."""
+"""Assemble the TEI P5 documents a reader can download: a charter's text, or a part's msDesc areas."""
 
 from dataclasses import dataclass, field
 
-from apps.common.services.site_labels import get_site_title
-from apps.manuscripts.models import ItemPart
+from django.conf import settings
 
+from apps.common.services.site_labels import get_site_title
+from apps.manuscripts.models import ImageText, ItemPart
+
+from .data_dpt_to_tei import data_dpt_to_tei
 from .description import tei_description_body
-from .document import wrap_msdesc_document
+from .document import wrap_msdesc_document, wrap_tei_document
+from .p5 import to_valid_p5
 from .validate import validate_tei_wellformed
+
+
+def export_image_text(text: ImageText) -> str:
+    """The text as a standalone TEI document that names its charter.
+
+    A publication format, not the stored one: `to_valid_p5` drops what TEI has no place for.
+    """
+    image = text.item_image
+    part = image.item_part
+    item = part.current_item
+    place = item.repository.place if item else None
+    label = ", ".join(filter(None, [part.display_label(), image.locus or f"image {image.pk}"]))
+    return wrap_tei_document(
+        to_valid_p5(data_dpt_to_tei(text.content or "")),
+        title=f"{text.get_type_display()} of {label}",
+        manuscript={
+            "settlement": place.name if place else "",
+            "repository": item.repository.name if item else "",
+            "idno": item.shelfmark if item else "",
+        },
+        url=f"{settings.FRONTEND_URL.rstrip('/')}/manuscripts/{part.pk}/images/{image.pk}",
+        site_title=get_site_title(),
+    )
 
 
 @dataclass
