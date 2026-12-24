@@ -250,6 +250,7 @@ class ItemImageManagementSerializer(serializers.ModelSerializer):
                 ItemImage.objects.select_for_update().get(pk=instance.pk)
                 if error := hand_attribution_error(instance):
                     raise serializers.ValidationError({"item_part": [error]})
+                validated_data.setdefault("sequence", None)  # its place was among the old part's images
             return super().update(instance, validated_data)
 
 

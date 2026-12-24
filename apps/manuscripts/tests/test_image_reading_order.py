@@ -36,6 +36,15 @@ def test_an_editor_sets_and_clears_the_number(part, management_client):
     assert management_client.patch(url, {"sequence": -1}, format="json").status_code == 400
 
 
+def test_an_image_that_moves_loses_its_number(part, management_client):
+    image = part.images.get(locus="plate")
+    url = f"/api/v1/manuscripts/management/item-images/{image.pk}/"
+
+    assert management_client.patch(url, {"item_part": ItemPartFactory().pk}, format="json").data["sequence"] is None
+    moved = {"item_part": part.pk, "sequence": 3}
+    assert management_client.patch(url, moved, format="json").data["sequence"] == 3
+
+
 def test_public_api(part):
     response = APIClient().get("/api/v1/manuscripts/item-images/", {"item_part": part.id})
     assert [image["locus"] for image in response.data["results"]] == READING_ORDER

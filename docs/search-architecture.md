@@ -239,6 +239,7 @@ tests in `test_parsers.py`, `test_meilisearch_layer.py` and
   what `ordering.current` and `/meta/` echo — and the reader swaps it in.
   On images, graphs and texts, records of one shelfmark follow in their images'
   `sequence`, then by locus; an image without a number comes after those with one.
+  `in_reading_order()` does the same, but compares the locus as text (`27r` before `3r`).
   The writer declares both (`index_sortable_attributes`).
 - **A chosen sort outranks relevance.** The writer moves Meilisearch's `sort`
   ranking rule to second place, after `words`: records with every word of the
