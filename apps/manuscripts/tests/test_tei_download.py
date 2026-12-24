@@ -93,9 +93,14 @@ def test_a_text_on_no_physical_item_still_names_its_source(api_client):
         # Any project's marks, or none.
         ("Sco<lb>⸗</lb>ttorum", 'Sco<lb break="no"/>ttorum'),
         ("rex<lb>¶ </lb>Scott", "rex<lb/>Scott"),
+        ("Sco<lb>¬</lb>ttorum", 'Sco<lb break="no"/>ttorum'),
+        ('Sco<lb break="no">-</lb>ttorum', 'Sco<lb break="no"/>ttorum'),
         ("rex<lb/>Scott", "rex<lb/>Scott"),
         # Typed right after the mark, in the editor.
         ('rex<lb source="ms">| et</lb>', 'rex<lb source="ms"/> et'),
+        ("<lb>| ⁊</lb>", "<lb/> ⁊"),
+        ("<lb>⁊ rex</lb>", "<lb/>⁊ rex"),
+        ("<lb>| [et]</lb>", "<lb/> [et]"),
         # What legacy HTML left behind.
         ("a<br>b<br/>c", "a<lb/>b<lb/>c"),
         ("<em>struck through</em>", '<hi rend="italic">struck through</hi>'),
