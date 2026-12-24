@@ -219,6 +219,7 @@ class ItemImageManagementSerializer(serializers.ModelSerializer):
             "item_part",
             "image",
             "locus",
+            "sequence",
             "tags",
             "rights_statement",
             "attribution",
@@ -359,7 +360,17 @@ class ItemPartWorkspaceImageSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ItemImage
-        fields = ["id", "image", "image_path", "locus", "tags", "rights_statement", "attribution", "text_count"]
+        fields = [
+            "id",
+            "image",
+            "image_path",
+            "locus",
+            "sequence",
+            "tags",
+            "rights_statement",
+            "attribution",
+            "text_count",
+        ]
 
     def get_image_path(self, obj) -> str | None:
         return obj.image.name if obj.image else None

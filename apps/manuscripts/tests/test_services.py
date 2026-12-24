@@ -108,6 +108,7 @@ class TestItemPartsDetail:
             "image",
             "image_path",
             "locus",
+            "sequence",
             "tags",
             "rights_statement",
             "attribution",

@@ -2439,6 +2439,11 @@ components:
             bytes are not accepted on this endpoint.
         locus:
           type: string
+        sequence:
+          type: integer
+          minimum: 0
+          nullable: true
+          description: The image's place among its part's images. Those without one follow, by locus.
         tags:
           type: array
           items:
@@ -2713,6 +2718,11 @@ components:
                       nullable: true
                     locus:
                       type: string
+                    sequence:
+                      type: integer
+                      minimum: 0
+                      nullable: true
+                      description: The image's place among its part's images. Those without one follow, by locus.
                     tags:
                       type: array
                       items:
