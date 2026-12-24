@@ -118,6 +118,17 @@ class SearchService:
             return self.search(index_type, query), NO_FACETS
         return result, facets or NO_FACETS
 
+    def matching_ids(self, index_type: IndexType, field: str, value: str) -> list[int | str]:
+        """The ids of the documents whose `field` holds every word of `value`, matched as the keyword box does."""
+        query = SearchQuery(
+            q=value,
+            limit=MeilisearchIndexWriter.MAX_TOTAL_HITS,
+            matching_strategy="all",
+            attributes_to_search_on=[field],
+            attributes_to_retrieve=["id"],
+        )
+        return [hit["id"] for hit in self.search(index_type, query).hits]
+
     def get_document(self, index_type: IndexType, doc_id: int | str) -> dict | None:
         return self._reader.get_document_by_id(index_type, doc_id)
 

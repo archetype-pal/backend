@@ -5,6 +5,9 @@ that the filters, sorts and date windows the views compile are ones Meilisearch
 takes, on every index.
 """
 
+import base64
+import json
+
 from django.core.management import call_command
 from meilisearch.errors import MeilisearchCommunicationError
 import pytest
@@ -250,3 +253,35 @@ def test_a_chosen_sort_holds_when_there_is_a_keyword(api_client, meilisearch_ind
 
     assert ids() == [900001, 900002]
     assert ids(ordering="date_min") == [900002, 900001]
+
+
+@pytest.mark.django_db
+def test_query_builder_conditions_select_the_right_records(api_client, meilisearch_indexes):
+    long_text = "word " * 200
+    _seed_documents(
+        IndexType.ITEM_PARTS,
+        [
+            {"id": 910001, "format": "90mm wide", "repository_name": "Zurich", "description": f"{long_text}granted"},
+            {"id": 910002, "format": "", "repository_name": "Zug", "description": "sealed"},
+            {"id": 910003, "repository_name": "Bern", "description": "granted and sealed"},
+        ],
+    )
+
+    def ids(*conditions, op="AND"):
+        items = [{"t": "cond", "field": field, "op": name, "value": value} for field, name, value in conditions]
+        tree = json.dumps({"t": "group", "op": op, "items": items}).encode()
+        params = {"qb": base64.urlsafe_b64encode(tree).decode().rstrip("="), "limit": 1000}
+        response = api_client.get("/api/v1/search/item-parts/", params)
+        return {row["id"] for row in response.data["results"] if row["id"] > 910000}
+
+    assert ids(("format", "is_empty", "")) == {910002, 910003}
+    assert ids(("format", "is_not_empty", "")) == {910001}
+    assert ids(("repository_name", "starts_with", "zu")) == {910001, 910002}
+    # Past the 468 bytes that Meilisearch's own CONTAINS filter reads.
+    assert ids(("description", "contains", "granted")) == {910001, 910003}
+    assert ids(("description", "contains", "granted"), ("description", "contains", "sealed")) == {910003}
+    assert ids(("description", "contains", "granted"), ("repository_name", "is", "Zug"), op="OR") == {
+        910001,
+        910002,
+        910003,
+    }

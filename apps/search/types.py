@@ -62,8 +62,9 @@ class FilterSpec:
     - not_equal: dict of attribute -> value or list of values (multiple exclusions)
     - range: dict of attribute -> (min?, max?) for numeric
     - manuscript_date: optional min_date, max_date, at_most_or_least, date_diff
-    - contains / starts_with: merged into full-text q + attributesToSearchOn in reader
-    - empty / not_empty: Meilisearch IS NULL / IS NOT NULL
+    - contains / starts_with: merged into full-text q + attributesToSearchOn in reader; only
+      the `attr__contains` parameters, the query builder's conditions are part of qb_expr
+    - empty / not_empty: the attribute is missing, null or empty, or none of those
     - qb_expr: raw Meilisearch filter fragment from query builder (AND with other parts)
     """
 
