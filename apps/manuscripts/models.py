@@ -333,16 +333,6 @@ class HistoricalItemOrigin(models.Model):
         return f"{self.place} (?)" if self.dubitable else str(self.place)
 
 
-# How a charter is read: each group holds the ways a locus may start.
-READING_ORDER = (("face", "recto", "front"), ("dorse", "verso", "back"), ("seal",))
-
-
-def reading_rank(locus: str) -> int:
-    """The place of a locus in `READING_ORDER`; any other locus comes after them all."""
-    start = locus.lower()
-    return next((rank for rank, words in enumerate(READING_ORDER) if start.startswith(words)), len(READING_ORDER))
-
-
 class ItemImageQuerySet(models.QuerySet):
     def visible_to(self, user) -> ItemImageQuerySet:
         """Leaves out the images filed under the import's placeholder part, like `ItemPartQuerySet.visible_to`."""
@@ -351,27 +341,18 @@ class ItemImageQuerySet(models.QuerySet):
         return self.filter(item_part_id__gte=ItemPart.FIRST_REAL_ID)  # type: ignore[no-any-return]
 
     def in_reading_order(self) -> ItemImageQuerySet:
-        """Each part's images as a charter is read: face, dorse, seals, then any other locus.
-
-        Goes by how the locus starts, so "face: raking" stays with the face.
-        """
-        side = models.Case(
-            *(
-                models.When(
-                    models.Q(*[("locus__istartswith", word) for word in words], _connector=models.Q.OR), then=rank
-                )
-                for rank, words in enumerate(READING_ORDER)
-            ),
-            default=len(READING_ORDER),
-            output_field=models.IntegerField(),
+        """Each part's images in the order its editors gave them; those without a number follow, by locus."""
+        return self.order_by(  # type: ignore[no-any-return]
+            "item_part", models.F("sequence").asc(nulls_last=True), "locus", "id"
         )
-        return self.order_by("item_part", side, "locus", "id")  # type: ignore[no-any-return]
 
 
 class ItemImage(models.Model):
     item_part = models.ForeignKey(ItemPart, related_name="images", on_delete=models.CASCADE)
     image = IIIFField(max_length=200, upload_to="historical_items")
     locus = models.CharField(max_length=72, blank=True, default="")
+    # The place among the part's images, where an editor set one.
+    sequence = models.PositiveIntegerField(null=True, blank=True)
     tags = django_tagulous.models.TagField(force_lowercase=True, blank=True)
     # Only for an image whose terms differ from its repository's; empty inherits them
     # (`services.rights.resolve`).

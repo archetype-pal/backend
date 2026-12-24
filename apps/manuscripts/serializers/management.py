@@ -219,6 +219,7 @@ class ItemImageManagementSerializer(serializers.ModelSerializer):
             "item_part",
             "image",
             "locus",
+            "sequence",
             "tags",
             "rights_statement",
             "attribution",
@@ -249,6 +250,7 @@ class ItemImageManagementSerializer(serializers.ModelSerializer):
                 ItemImage.objects.select_for_update().get(pk=instance.pk)
                 if error := hand_attribution_error(instance):
                     raise serializers.ValidationError({"item_part": [error]})
+                validated_data.setdefault("sequence", None)  # its place was among the old part's images
             return super().update(instance, validated_data)
 
 
@@ -359,7 +361,17 @@ class ItemPartWorkspaceImageSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ItemImage
-        fields = ["id", "image", "image_path", "locus", "tags", "rights_statement", "attribution", "text_count"]
+        fields = [
+            "id",
+            "image",
+            "image_path",
+            "locus",
+            "sequence",
+            "tags",
+            "rights_statement",
+            "attribution",
+            "text_count",
+        ]
 
     def get_image_path(self, obj) -> str | None:
         return obj.image.name if obj.image else None
