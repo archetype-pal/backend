@@ -17,7 +17,7 @@ from apps.search.documents.item_images import build_item_image_document
 from apps.search.documents.item_parts import build_item_part_document
 from apps.search.documents.scribes import build_scribe_document
 from apps.search.documents.texts import build_text_document
-from apps.search.documents.utils import natural_sort_key
+from apps.search.documents.utils import locus_sort_key, natural_sort_key
 from apps.search.types import IndexType
 
 
@@ -458,6 +458,29 @@ def test_text_builder_emits_minimal_doc():
 )
 def test_natural_sort_key_orders_digit_runs_numerically(shelfmarks, expected):
     assert sorted(shelfmarks, key=natural_sort_key) == expected
+
+
+def test_an_image_locus_sorts_in_reading_order_then_by_folio_number():
+    in_order = ["face", "face: raking", "dorse", "Seal", "3r", "27r", "27v", "109v"]
+    assert sorted(sorted(in_order), key=locus_sort_key) == in_order
+    assert locus_sort_key("") is None
+
+
+@pytest.mark.django_db
+def test_hand_builder_names_the_scribe_but_not_the_placeholder():
+    from apps.scribes.tests.factories import HandFactory, ScribeFactory
+
+    assert build_hand_document(HandFactory(scribe=ScribeFactory(name="Eadwig Basan")))["scribe"] == "Eadwig Basan"
+    assert "scribe" not in build_hand_document(HandFactory(scribe=ScribeFactory(pk=-1)))
+
+
+@pytest.mark.django_db
+def test_hand_builder_reads_html_codes_as_characters():
+    from apps.scribes.tests.factories import HandDescriptionFactory, HandFactory
+
+    hand = HandFactory()
+    HandDescriptionFactory(hand=hand, content="<p>Round&nbsp;hand &amp; pointed</p>")
+    assert build_hand_document(hand)["description"] == "Round hand & pointed"
 
 
 def test_natural_sort_key_keeps_none():

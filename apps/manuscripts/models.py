@@ -333,6 +333,16 @@ class HistoricalItemOrigin(models.Model):
         return f"{self.place} (?)" if self.dubitable else str(self.place)
 
 
+# How a charter is read: each group holds the ways a locus may start.
+READING_ORDER = (("face", "recto", "front"), ("dorse", "verso", "back"), ("seal",))
+
+
+def reading_rank(locus: str) -> int:
+    """The place of a locus in `READING_ORDER`; any other locus comes after them all."""
+    start = locus.lower()
+    return next((rank for rank, words in enumerate(READING_ORDER) if start.startswith(words)), len(READING_ORDER))
+
+
 class ItemImageQuerySet(models.QuerySet):
     def visible_to(self, user) -> ItemImageQuerySet:
         """Leaves out the images filed under the import's placeholder part, like `ItemPartQuerySet.visible_to`."""
@@ -345,15 +355,14 @@ class ItemImageQuerySet(models.QuerySet):
 
         Goes by how the locus starts, so "face: raking" stays with the face.
         """
-
-        def starts_with(*words: str) -> models.Q:
-            return models.Q(*[("locus__istartswith", word) for word in words], _connector=models.Q.OR)
-
         side = models.Case(
-            models.When(starts_with("face", "recto", "front"), then=0),
-            models.When(starts_with("dorse", "verso", "back"), then=1),
-            models.When(starts_with("seal"), then=2),
-            default=3,
+            *(
+                models.When(
+                    models.Q(*[("locus__istartswith", word) for word in words], _connector=models.Q.OR), then=rank
+                )
+                for rank, words in enumerate(READING_ORDER)
+            ),
+            default=len(READING_ORDER),
             output_field=models.IntegerField(),
         )
         return self.order_by("item_part", side, "locus", "id")  # type: ignore[no-any-return]

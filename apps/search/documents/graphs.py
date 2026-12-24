@@ -5,6 +5,7 @@ from apps.search.documents.utils import (
     drop_none,
     get_attr,
     graph_taxonomy,
+    locus_sort_key,
     manuscript_context,
 )
 
@@ -44,6 +45,7 @@ def build_graph_document(obj) -> dict:
         "display_label": display_label(item_part),
         **manuscript_context(item_part),
         "locus": get_attr(item_image, "locus"),
+        "locus_sort": locus_sort_key(get_attr(item_image, "locus")),
         "place": get_attr(obj, "hand__place"),
         "hand_name": get_attr(obj, "hand__name"),
         **date_fields(getattr(obj.hand, "date", None), prefix="hand_date"),

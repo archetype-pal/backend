@@ -237,6 +237,8 @@ tests in `test_parsers.py`, `test_meilisearch_layer.py` and
   `shelfmark_sort`, a natural-order key `documents/utils.py` derives so
   `MS 2` sorts before `MS 10`). The parser keeps the public name — it is
   what `ordering.current` and `/meta/` echo — and the reader swaps it in.
+  An image's `locus` sorts face, dorse, seals (`manuscripts.models.READING_ORDER`),
+  then folios by number; `in_reading_order()` shares the groups but sorts folios as text.
   The writer declares both (`index_sortable_attributes`).
 - **A chosen sort outranks relevance.** The writer moves Meilisearch's `sort`
   ranking rule to second place, after `words`: records with every word of the
