@@ -2376,7 +2376,6 @@ components:
           description: The licence or rights page for this repository's images. May be empty.
         attribution:
           type: string
-          maxLength: 255
           description: The copyright notice shown with this repository's images. May be empty.
         rights_notes:
           type: string
@@ -2450,7 +2449,6 @@ components:
           description: Overrides the repository's rights statement for this image. Empty inherits it.
         attribution:
           type: string
-          maxLength: 255
           description: Overrides the repository's attribution for this image. Empty inherits it.
         annotation_count:
           type: integer
