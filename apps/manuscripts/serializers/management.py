@@ -325,7 +325,7 @@ class HistoricalItemListManagementSerializer(serializers.ModelSerializer):
     """List row; `repository_label` / `shelfmark` are the queryset's sort-key annotations
     (`optimize_historical_item_management_queryset`), so what is shown is what is sorted."""
 
-    type = HistoricalItemTypeField()
+    type = HistoricalItemTypeField(max_length=20)
     catalogue_numbers_display = serializers.CharField(source="get_catalogue_numbers_display", read_only=True)
     type_display = serializers.CharField(source="get_type_display", read_only=True)
     date_display = serializers.StringRelatedField(source="date", read_only=True)
@@ -510,7 +510,7 @@ class HistoricalItemDetailManagementSerializer(serializers.ModelSerializer):
 
 
 class HistoricalItemWriteManagementSerializer(ProbableDatesManagementSerializer):
-    type = HistoricalItemTypeField()
+    type = HistoricalItemTypeField(max_length=20)
 
     class Meta:
         model = HistoricalItem

@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.core import checks
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models.functions import Lower
@@ -108,6 +109,13 @@ class HistoricalItem(models.Model):
     class Meta:
         verbose_name = "Historical Item"
         ordering = ["id"]
+
+    @classmethod
+    def check(cls, **kwargs):
+        limit = cls._meta.get_field("type").max_length
+        too_long = [label for label in settings.HISTORICAL_ITEM_TYPES if len(label) > limit]
+        message = f"HISTORICAL_ITEM_TYPES: at most {limit} characters each, which these exceed: {', '.join(too_long)}."
+        return [*super().check(**kwargs), *([checks.Error(message, obj=cls)] if too_long else [])]
 
     @classmethod
     def type_choices(cls) -> dict[str, str]:

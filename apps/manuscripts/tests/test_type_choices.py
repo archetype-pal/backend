@@ -4,6 +4,7 @@ from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
 import pytest
 
+from apps.manuscripts.models import HistoricalItem
 from apps.manuscripts.tests.factories import HistoricalItemFactory, ItemPartFactory, RepositoryFactory
 
 pytestmark = pytest.mark.django_db
@@ -59,6 +60,18 @@ def test_a_type_that_records_have_stays_usable_when_the_setting_does_not_list_it
     assert [row["type_display"] for row in listed] == ["Brieve-charter"]
     assert [choice["value"] for choice in choices] == ["codex", "brieve-charter"]
     assert (saved.status_code, created.status_code, unknown.status_code) == (200, 201, 400)
+
+
+def test_a_type_longer_than_the_column_is_refused_at_startup_and_on_save(management_client, settings):
+    settings.HISTORICAL_ITEM_TYPES = ["Codex"]
+    assert HistoricalItem.check() == []
+
+    settings.HISTORICAL_ITEM_TYPES = ["Codex", "Confirmation of charter"]
+    [error] = HistoricalItem.check()
+
+    assert error.msg.endswith("exceed: Confirmation of charter.")
+    refused = management_client.post(ITEMS_URL, {"type": "confirmation of charter"}, format="json")
+    assert refused.status_code == 400
 
 
 def test_readers_see_the_label(management_client, api_client):
