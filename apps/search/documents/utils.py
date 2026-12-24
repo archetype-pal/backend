@@ -58,7 +58,7 @@ def natural_sort_key(value: str | None) -> str | None:
 
 
 def locus_sort_key(locus: str | None) -> str | None:
-    """Sorts an image's locus as its manuscript shows it: face, dorse, seals, then `3r` before `27r`."""
+    """Sorts an image's locus as face, dorse, seals, then folios by number: `3r` before `27r`."""
     return f"{reading_rank(locus)} {natural_sort_key(locus)}" if locus else None
 
 

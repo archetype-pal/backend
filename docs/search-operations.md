@@ -57,6 +57,12 @@ builder.
 Document-shape changes that need a full reindex after deploy (most recent
 first):
 
+- **`scribe` on hands, `locus_sort` on images, graphs, texts, clauses, people and
+  places** (`locus` sorts in reading order; the first three also break
+  `shelfmark` ties with it): run `setup-search-indexes` straight after the
+  update, then reindex those seven indexes. Until the setup has run, Meilisearch
+  rejects a sort by `shelfmark` or `locus` on them, which is a 500; until the
+  reindex, a sort by `locus` has no effect.
 - `date_min` and `date_max` on `scribes`, from the scribe's period:
   reindex `scribes` once both containers run the new image. Until then a
   Period sort fails, because the index has not been told about the new

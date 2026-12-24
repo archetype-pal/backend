@@ -11,8 +11,8 @@ paths:
         `language__empty=true`); `qb` takes a base64url-encoded query-builder tree whose leaf
         operators are `is`, `is_not`, `contains`, `starts_with`, `is_empty`, `is_not_empty`,
         `gte`, `lte` and `between` (`gt` / `lt` are accepted as `gte` / `lte`). Sort attributes
-        are the public names listed by `…/meta/`; `shelfmark` sorts in natural order (3r
-        before 27r) and so does `locus`, where face, dorse and seals come first in that order. On
+        are the public names listed by `…/meta/`; `shelfmark` and `locus` sort in natural order
+        (3r before 27r), and an image's `locus` puts face, dorse and seals first, in that order. On
         `item-parts`, `item-images`, `graphs` and `texts`, one shelfmark's records follow in
         locus order. The date
         window (`min_date`, `max_date`, `at_most_or_least`, `date_diff`) applies to `date_min` /
