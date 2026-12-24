@@ -63,13 +63,14 @@ class MeilisearchIndexReader(MeilisearchAdapter):
         options: dict[str, Any] = {
             "limit": search_query.limit,
             "offset": search_query.offset,
-            # Only a searchable attribute can hold a match, so only those are
-            # highlighted; `_formatted` is pruned to the same set on the way out.
-            "attributesToHighlight": self._formatted_attributes(index_type, search_query),
-            "highlightPreTag": HIGHLIGHT_PRE_TAG,
-            "highlightPostTag": HIGHLIGHT_POST_TAG,
             **{key: value for key, value in optional.items() if value},
         }
+        if search_query.highlight:
+            # Only a searchable attribute can hold a match, so only those are
+            # highlighted; `_formatted` is pruned to the same set on the way out.
+            options["attributesToHighlight"] = self._formatted_attributes(index_type, search_query)
+            options["highlightPreTag"] = HIGHLIGHT_PRE_TAG
+            options["highlightPostTag"] = HIGHLIGHT_POST_TAG
         return uid, q_text, options
 
     @staticmethod

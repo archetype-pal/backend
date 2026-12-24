@@ -98,6 +98,8 @@ class SearchQuery:
     # comes back in each hit's `_formatted`.
     attributes_to_crop: list[str] = field(default_factory=list)
     crop_length: int | None = None
+    # Off, no hit carries a `_formatted` copy of its text.
+    highlight: bool = True
 
 
 @dataclass

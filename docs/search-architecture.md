@@ -198,7 +198,8 @@ GET /api/v1/search/<segment>/?…           views_search.py
    parsers.py: parse_search_query() → SearchQuery
        │  • structured filter params, sort, limit, offset
        │    (offset clamped to MAX_OFFSET = 1,000,000)
-       │  • qb= base64url query-builder tree → qb_parser.py
+       │  • qb= base64url query-builder tree → qb_parser.py, which runs one
+       │    search per "contains" condition
        │  • parse_facet_attributes() — facet selections
        │
        ▼
@@ -274,6 +275,12 @@ tests in `test_parsers.py`, `test_meilisearch_layer.py` and
   export formats, so a client can build its controls without a search.
 - **`…/export/`** serves the CSV, BibTeX or JSON as a file with a
   `Content-Disposition` attachment; the JSON file is the array of rows.
+- **Query-builder conditions.** Each compiles to a filter clause. `contains`
+  searches its one field first and filters on the ids found: Meilisearch's own
+  `CONTAINS` is experimental and reads only the first 468 bytes of a value.
+  `starts_with` is `STARTS WITH`; `is_empty` matches a missing, null or blank
+  field, because the builders leave unset fields out. None of them is part of
+  the keyword, so they are not highlighted and do not rank.
 - **Query-builder comparisons.** `gte` / `lte` compile to `>=` / `<=`.
 
 ## Document builders

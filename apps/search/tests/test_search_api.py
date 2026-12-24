@@ -14,7 +14,8 @@ import pytest
 from rest_framework import status
 
 from apps.search.meilisearch.writer import MeilisearchIndexWriter
-from apps.search.types import IndexType
+from apps.search.services import SearchService
+from apps.search.types import IndexType, SearchQuery
 
 
 @pytest.fixture(scope="session")
@@ -279,6 +280,8 @@ def test_query_builder_conditions_select_the_right_records(api_client, meilisear
     assert ids(("repository_name", "starts_with", "zu")) == {910001, 910002}
     # Past the 468 bytes that Meilisearch's own CONTAINS filter reads.
     assert ids(("description", "contains", "granted")) == {910001, 910003}
+    by_id = SearchQuery(q="granted", attributes_to_retrieve=["id"], highlight=False)
+    assert all(hit.keys() == {"id"} for hit in SearchService().search(IndexType.ITEM_PARTS, by_id).hits)
     assert ids(("description", "contains", "granted"), ("description", "contains", "sealed")) == {910003}
     assert ids(("description", "contains", "granted"), ("repository_name", "is", "Zug"), op="OR") == {
         910001,

@@ -126,6 +126,7 @@ class SearchService:
             matching_strategy="all",
             attributes_to_search_on=[field],
             attributes_to_retrieve=["id"],
+            highlight=False,
         )
         return [hit["id"] for hit in self.search(index_type, query).hits]
 
