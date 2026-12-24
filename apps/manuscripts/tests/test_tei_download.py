@@ -86,10 +86,12 @@ def test_a_text_on_no_physical_item_still_names_its_source(api_client):
     [
         # TEI names keep their capitals, which an HTML parser folds.
         ('<persName type="name">Dauid</persName>', '<persName type="name">Dauid</persName>'),
-        ("<placeName>Kelso</placeName>", "<placeName>Kelso</placeName>"),
+        ("<roleName>rex</roleName>", "<roleName>rex</roleName>"),
         # The line-end mark goes; one with a hyphen is inside a word.
         ('rex<lb source="ms">|</lb> Scott', 'rex<lb source="ms"/> Scott'),
         ('Sco<lb source="ms">-|</lb>ttorum', 'Sco<lb source="ms" break="no"/>ttorum'),
+        # Typed right after the mark, in the editor.
+        ('rex<lb source="ms">| et</lb>', 'rex<lb source="ms"/> et'),
         # What legacy HTML left behind.
         ("a<br>b<br/>c", "a<lb/>b<lb/>c"),
         ("<em>struck through</em>", '<hi rend="italic">struck through</hi>'),

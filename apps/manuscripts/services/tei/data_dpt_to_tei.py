@@ -9,7 +9,7 @@ inverse is `tei_to_data_dpt`; round-trip fidelity is asserted in tests.
 from html import unescape
 from typing import Any
 
-from .mapping import CANONICAL_CASE, DPT_TO_TEI, GRAPH_ID_PREFIX, render_attrs
+from .mapping import DPT_TO_TEI, GRAPH_ID_PREFIX, render_attrs
 from .rewriters import BufferedRewriter, attr_dict
 
 # Entities that are valid in XML and must stay escaped. Every other HTML named
@@ -47,9 +47,8 @@ def _render_forward(node: dict[str, Any]) -> str:
 
     dpt = attr_map.get("data-dpt")
     if tag != "span" or not dpt or dpt not in DPT_TO_TEI:
-        # Passthrough: re-emit as parsed, with the case HTMLParser folded put back.
-        tag = CANONICAL_CASE.get(tag, tag)
-        return f"<{tag}{render_attrs(node['attrs'])}>{inner}</{tag}>"
+        # Passthrough: re-emit as written.
+        return f"<{node['name']}{render_attrs(node['attrs'])}>{inner}</{node['name']}>"
 
     tei_tag = DPT_TO_TEI[dpt]
     tei_attrs: list[tuple[str, str]] = []
