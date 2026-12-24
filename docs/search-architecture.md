@@ -237,6 +237,11 @@ tests in `test_parsers.py`, `test_meilisearch_layer.py` and
   `MS 2` sorts before `MS 10`). The parser keeps the public name — it is
   what `ordering.current` and `/meta/` echo — and the reader swaps it in.
   The writer declares both (`index_sortable_attributes`).
+- **A chosen sort outranks relevance.** The writer moves Meilisearch's `sort`
+  ranking rule to second place, after `words`: records with every word of the
+  keyword come first, in the chosen order, typo matches among them; records with
+  only some of the words follow, in the same order. Without a chosen sort the
+  rule does nothing.
 - **`_formatted` is pruned.** The reader highlights only the index's
   searchable attributes, and `_formatted` is cut down to those plus
   whatever the query asked to crop. Everything else in a hit (the
