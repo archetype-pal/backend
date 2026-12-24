@@ -18,6 +18,11 @@ def escape_filter_value(value: object) -> str:
     return '"' + str(value).replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
+def empty_filter(attr: str) -> str:
+    """The builders leave an unset field out of the document, so it is missing rather than null."""
+    return f"({attr} NOT EXISTS OR {attr} IS NULL OR {attr} IS EMPTY)"
+
+
 def allowed_filter_attributes(index_type: IndexType) -> set[str]:
     return set(get_registration(index_type).filterable_attributes)
 

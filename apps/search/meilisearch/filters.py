@@ -1,4 +1,4 @@
-from apps.search.filter_contract import escape_filter_value as _escape
+from apps.search.filter_contract import empty_filter, escape_filter_value as _escape
 from apps.search.types import DateWindow, FilterSpec
 
 
@@ -60,8 +60,8 @@ def build_meilisearch_filter(spec: FilterSpec) -> str | None:
     for field, window in spec.date_windows.items():
         parts.extend(_date_window_parts(field, window))
 
-    parts.extend(f"{attr} IS NULL" for attr in spec.empty)
-    parts.extend(f"{attr} IS NOT NULL" for attr in spec.not_empty)
+    parts.extend(empty_filter(attr) for attr in spec.empty)
+    parts.extend(f"NOT {empty_filter(attr)}" for attr in spec.not_empty)
 
     if spec.qb_expr:
         parts.append(f"({spec.qb_expr})")
