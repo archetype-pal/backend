@@ -90,6 +90,10 @@ def test_a_text_on_no_physical_item_still_names_its_source(api_client):
         # The line-end mark goes; one with a hyphen is inside a word.
         ('rex<lb source="ms">|</lb> Scott', 'rex<lb source="ms"/> Scott'),
         ('Sco<lb source="ms">-|</lb>ttorum', 'Sco<lb source="ms" break="no"/>ttorum'),
+        # Any project's marks, or none.
+        ("Sco<lb>⸗</lb>ttorum", 'Sco<lb break="no"/>ttorum'),
+        ("rex<lb>¶ </lb>Scott", "rex<lb/>Scott"),
+        ("rex<lb/>Scott", "rex<lb/>Scott"),
         # Typed right after the mark, in the editor.
         ('rex<lb source="ms">| et</lb>', 'rex<lb source="ms"/> et'),
         # What legacy HTML left behind.
