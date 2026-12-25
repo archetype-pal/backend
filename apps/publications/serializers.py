@@ -42,10 +42,9 @@ class EventDetailSerializer(EventListSerializer):
 class TagStringField(serializers.CharField):
     """Serializes a Tagulous TagField to/from a comma-separated string.
 
-    Counting is delegated to Tagulous' own parser rather than splitting on
-    commas: the model parses with `space_delimiter=True`, so "a b" commits two
-    tags. Splitting on commas here would pass a payload the save then rejects
-    with a bare ValueError -- a 500 where this raises a 400.
+    Counting is delegated to Tagulous' own parser, with the model's options, so
+    it agrees with the save (quotes can hold a comma). A payload the save rejects
+    is a bare ValueError -- a 500 where this raises a 400.
     """
 
     def to_representation(self, value):

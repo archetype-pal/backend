@@ -177,18 +177,18 @@ class PublicationManagementAPITestCase(APITestCase):
         publication.refresh_from_db()
         assert publication.keywords.count() == 0
 
-    def test_keyword_count_follows_tagulous_space_delimiting(self):
-        """Spaces delimit tags too, so counting commas would let a payload
-        through that the save then rejects."""
+    def test_a_keyword_may_hold_several_words(self):
         publication = PublicationFactory(author=self.superuser)
+        url = f"/api/v1/media/management/publications/{publication.slug}/"
 
-        response = self.client.patch(
-            f"/api/v1/media/management/publications/{publication.slug}/",
-            {"keywords": "a b c d e f g h i j k"},
-            format="json",
-        )
+        response = self.client.patch(url, {"keywords": "describing handwriting, scribes"}, format="json")
 
-        assert response.status_code == status.HTTP_400_BAD_REQUEST, response.data
+        assert response.status_code == status.HTTP_200_OK, response.data
+        # The editor sends back what it was given, quotes included.
+        response = self.client.patch(url, {"keywords": response.data["keywords"]}, format="json")
+        assert response.status_code == status.HTTP_200_OK, response.data
+        saved = Publication.objects.get(pk=publication.pk).keywords
+        assert sorted(tag.name for tag in saved.all()) == ["describing handwriting", "scribes"]
 
     def test_blank_keywords_clears_the_tags(self):
         publication = PublicationFactory(author=self.superuser)
