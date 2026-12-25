@@ -28,6 +28,17 @@ class DateManagementSerializer(serializers.ModelSerializer):
         model = Date
         fields = ["id", "date", "min_weight", "max_weight"]
 
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        first, last = (attrs.get(name, getattr(self.instance, name, 0)) for name in ("min_weight", "max_weight"))
+        # 0 stands for "no year", also while the two are entered one after the other.
+        if first and last and first > last:
+            raise serializers.ValidationError(
+                f"The first year ({first}) is after the last year ({last}). "
+                "To move both later, change the last one first."
+            )
+        return attrs
+
 
 class OrderedDatesField(serializers.ManyRelatedField):
     """Dates by their years, earliest first, then by label."""
