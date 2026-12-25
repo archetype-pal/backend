@@ -42,10 +42,9 @@ class EventDetailSerializer(EventListSerializer):
 class TagStringField(serializers.CharField):
     """Serializes a Tagulous TagField to/from a comma-separated string.
 
-    Counting is delegated to Tagulous' own parser rather than splitting on
-    commas: the model parses with `space_delimiter=True`, so "a b" commits two
-    tags. Splitting on commas here would pass a payload the save then rejects
-    with a bare ValueError -- a 500 where this raises a 400.
+    Counting is delegated to Tagulous' own parser, with the model's options, so
+    it agrees with the save (quotes can hold a comma). A payload the save rejects
+    is a bare ValueError -- a 500 where this raises a 400.
     """
 
     def to_representation(self, value):
@@ -58,6 +57,13 @@ class TagStringField(serializers.CharField):
         if options.max_count and len(tags) > options.max_count:
             raise serializers.ValidationError(
                 f"No more than {options.max_count} keywords are allowed (got {len(tags)})."
+            )
+        max_length = (
+            self.parent.Meta.model._meta.get_field(self.field_name).related_model._meta.get_field("name").max_length
+        )
+        if any(len(tag) > max_length for tag in tags):
+            raise serializers.ValidationError(
+                f"A keyword may have at most {max_length} characters. Separate keywords with commas."
             )
         return value
 
