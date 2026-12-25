@@ -11,7 +11,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from apps.annotations.models import Graph
-from apps.manuscripts.models import ImageText, ItemImage, ItemPart
+from apps.manuscripts.models import ImageText, ItemPart
 from apps.manuscripts.services.iiif import item_image_identifier, resolve_image_dimensions
 from apps.manuscripts.services.tei import referenced_graph_ids
 
@@ -79,8 +79,8 @@ def _load_item_part_iiif_data(request: Request, item_part_id: int):
     uses it to surface image/editorial annotations that aren't TEI-referenced
     text.
     """
-    item_part = get_object_or_404(ItemPart, pk=item_part_id)
-    images = list(ItemImage.objects.filter(item_part=item_part).in_reading_order())
+    item_part = get_object_or_404(ItemPart.objects.select_related("current_item__repository"), pk=item_part_id)
+    images = list(item_part.images.in_reading_order())
     image_ids = [img.id for img in images]
 
     texts_qs = ImageText.objects.filter(item_image_id__in=image_ids).visible_to(request.user)

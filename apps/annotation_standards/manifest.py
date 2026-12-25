@@ -13,6 +13,7 @@ falls back to a default when the image server is unreachable.
 from __future__ import annotations
 
 from collections.abc import Callable
+import re
 from typing import Any
 
 from apps.annotations.models import Graph
@@ -21,12 +22,53 @@ from apps.manuscripts.services.iiif import (
     resolve_dimensions_for,
     resolve_image_dimensions as resolve_dimensions,
 )
+from apps.manuscripts.services.rights import ImageRights, inherited_rights, resolve
 from apps.manuscripts.services.tei import parse_graph_refs
 
 from .annotation_body import ANNOTATION_MOTIVATIONS, annotation_body_items
 from .content_search import search_service
 
 PRESENTATION_CONTEXT = "http://iiif.io/api/presentation/3/context.json"
+
+_CREATIVE_COMMONS_RE = re.compile(
+    r"https?://(?:www\.)?creativecommons\.org/"
+    r"((?:licenses|publicdomain)/[a-z+-]+/\d\.\d(?:/(?:[a-z]{2,3}|scotland)(?=[/?#]|$))?)",
+    re.IGNORECASE,
+)
+_RIGHTS_STATEMENTS_RE = re.compile(
+    r"https?://(?:www\.)?rightsstatements\.org/(?:vocab|page)/([\w-]+/\d\.\d)", re.IGNORECASE
+)
+
+
+def _licence_uri(address: str) -> str | None:
+    """The URI both organisations define for the licence at *address*: http, and without the page's own ending.
+
+    `rights` accepts nothing else, while people paste the page they read ("https://…/by/4.0/deed.en").
+    """
+    if match := _CREATIVE_COMMONS_RE.match(address):
+        return f"http://creativecommons.org/{match[1].lower()}/"
+    if match := _RIGHTS_STATEMENTS_RE.match(address):
+        return f"http://rightsstatements.org/vocab/{match[1]}/"
+    return None
+
+
+def _rights_properties(rights: ImageRights) -> dict[str, Any]:
+    """`requiredStatement`, which viewers must show, and `rights`, the licence a program can read.
+
+    Both texts share one value: Mirador puts a label on the first value only.
+    """
+    text = " ".join(part for part in (rights.attribution, rights.rights_statement) if part)
+    if not text:
+        return {}
+    properties: dict[str, Any] = {
+        "requiredStatement": {
+            "label": {"en": ["Copyright notice"], "fr": ["Mention de droits d'auteur"], "de": ["Urheberrechtshinweis"]},
+            "value": {"none": [text]},
+        }
+    }
+    if licence := _licence_uri(rights.rights_statement):
+        properties["rights"] = licence
+    return properties
 
 
 def _canvas(
@@ -49,6 +91,8 @@ def _canvas(
         "height": height,
         "width": width,
     }
+    if image.attribution or image.rights_statement:
+        canvas |= _rights_properties(resolve(image))
     if identifier:
         canvas["items"] = [
             {
@@ -186,6 +230,7 @@ def build_manifest(
         "id": f"{base_url}/api/v1/iiif/item-parts/{item_part.id}/manifest",
         "type": "Manifest",
         "label": {"none": [label]},
+        **_rights_properties(inherited_rights(item_part)),
         "items": canvases,
         # Advertise search-within so IIIF clients (Mirador/UV) can query the
         # linked transcription regions of this manuscript part.
