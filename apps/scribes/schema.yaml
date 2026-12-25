@@ -75,7 +75,7 @@ paths:
             type: integer
         - name: ordering
           in: query
-          description: Comma separated fields, prefix `-` for descending, using `name`, `hand_count`. Ties are broken by id.
+          description: Comma separated fields, prefix `-` for descending, using `name`, `hand_count`, `period__min_weight`, `period__max_weight`, `scriptorium__name`. Ties are broken by id.
           required: false
           schema:
             type: string
@@ -145,7 +145,7 @@ paths:
             type: integer
         - name: ordering
           in: query
-          description: Comma separated fields, prefix `-` for descending, using `name`, `scribe__name`. Ties are broken by id.
+          description: Comma separated fields, prefix `-` for descending, using `name`, `scribe__name`, `item_part__current_item__repository__label`, `item_part__current_item__shelfmark`, `item_part__current_item_locus`, `script__name`, `date__min_weight`, `date__max_weight`. Ties are broken by id.
           required: false
           schema:
             type: string

@@ -7,7 +7,13 @@ import pytest
 from apps.common.models import Date
 from apps.common.tests.factories import DateFactory, PlaceFactory
 from apps.common.tests.query_counts import assert_query_count_constant
-from apps.manuscripts.tests.factories import BibliographicSourceFactory, ItemPartFactory, catalogued_item_part
+from apps.manuscripts.tests.factories import (
+    BibliographicSourceFactory,
+    CurrentItemFactory,
+    ItemPartFactory,
+    RepositoryFactory,
+    catalogued_item_part,
+)
 from apps.scribes.models import Hand, HandProbableDate
 from apps.scribes.tests.factories import (
     HandDescriptionFactory,
@@ -159,6 +165,66 @@ class TestHandManagementViewSet:
         response = management_client.get(self._url(), {"ordering": ordering})
 
         assert [row["name"] for row in response.json()["results"]] == expected
+
+    @pytest.mark.parametrize(
+        ("ordering", "dated_order"),
+        [("date__min_weight,date__max_weight", [2, 1, 0]), ("-date__min_weight,-date__max_weight", [0, 1, 2])],
+    )
+    def test_list_sorts_by_date_years_with_undated_hands_last(self, management_client, ordering, dated_order):
+        undated = HandFactory(date=None)
+        dated = [
+            HandFactory(date=DateFactory(min_weight=first, max_weight=last))
+            for first, last in [(1100, 1150), (1100, 1120), (1050, 1250)]
+        ]
+        undated_too = HandFactory(date=None)
+
+        response = management_client.get(self._url(), {"ordering": ordering})
+
+        assert [row["id"] for row in response.json()["results"]] == [dated[i].id for i in dated_order] + [
+            undated.id,
+            undated_too.id,
+        ]
+
+    @pytest.mark.parametrize(
+        ("ordering", "expected"),
+        [("script__name", ["Caroline", "Minuscule", None]), ("-script__name", ["Minuscule", "Caroline", None])],
+    )
+    def test_list_sorts_by_script_name_with_hands_without_a_script_last(self, management_client, ordering, expected):
+        HandFactory(script=None)
+        HandFactory(script=ScriptFactory(name="Minuscule"))
+        HandFactory(script=ScriptFactory(name="Caroline"))
+
+        response = management_client.get(self._url(), {"ordering": ordering})
+
+        assert [row["script_name"] for row in response.json()["results"]] == expected
+
+    def test_list_sorts_by_the_item_part_it_shows(self, management_client):
+        repository = RepositoryFactory(label="Repo")
+        volume = CurrentItemFactory(repository=repository, shelfmark="MS 1")
+        later = HandFactory(
+            item_part=ItemPartFactory(
+                current_item=CurrentItemFactory(repository=repository, shelfmark="MS 2"),
+                current_item_locus="fols. 1 to 4",
+            )
+        )
+        second = HandFactory(item_part=ItemPartFactory(current_item=volume, current_item_locus="fols. 9 to 12"))
+        first = HandFactory(item_part=ItemPartFactory(current_item=volume, current_item_locus="fols. 1 to 8"))
+        elsewhere = HandFactory(
+            item_part=ItemPartFactory(
+                current_item=CurrentItemFactory(repository=RepositoryFactory(label="Aberdeen"), shelfmark="MS 9")
+            )
+        )
+        ordering = (
+            "item_part__current_item__repository__label,"
+            "item_part__current_item__shelfmark,"
+            "item_part__current_item_locus"
+        )
+
+        response = management_client.get(self._url(), {"ordering": ordering})
+        rows = response.json()["results"]
+
+        assert [row["id"] for row in rows] == [elsewhere.id, first.id, second.id, later.id]
+        assert rows[1]["item_part_display"] == "Repo MS 1 fols. 1 to 8"
 
     def test_unknown_ordering_is_ignored(self, management_client):
         self._hands_by_part()
