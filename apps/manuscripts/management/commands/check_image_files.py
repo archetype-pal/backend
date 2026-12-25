@@ -24,7 +24,10 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument(
-            "--unused", action="store_true", help="List the image files that no image uses instead (never fails)."
+            "--unused",
+            action="store_true",
+            help="List the image files that no manuscript image uses instead (never fails). "
+            "A carousel item, partner or page may still use one: check before deleting.",
         )
 
     def handle(self, *args, **options):
