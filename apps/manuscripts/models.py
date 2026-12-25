@@ -135,48 +135,6 @@ class HistoricalItem(models.Model):
         return f"{self.get_type_display()} {self.get_catalogue_numbers_display()}"
 
 
-class HistoricalItemDateAssessment(models.Model):
-    # Unused: the dating now lives on HistoricalItem. Kept one release so migration
-    # 0037 can reverse into it; drop it in the next release.
-    historical_item = models.ForeignKey(
-        HistoricalItem,
-        verbose_name=HistoricalItem._meta.verbose_name,
-        related_name="date_assessments",
-        on_delete=models.CASCADE,
-    )
-    date = models.ForeignKey(
-        "common.Date",
-        related_name="historical_item_assessments",
-        on_delete=models.CASCADE,
-    )
-    probable_text_date = models.CharField(max_length=100, blank=True, default="")
-    dating_notes = models.TextField(blank=True, default="")
-
-    class Meta:
-        verbose_name = "Date Assessment"
-        ordering = ["historical_item", "date"]
-        constraints = [
-            models.UniqueConstraint(
-                fields=["historical_item", "date"],
-                name="historical_item_date_assessment_unique",
-            ),
-        ]
-
-    def clean(self):
-        super().clean()
-        if self.historical_item_id and self.date_id and self.historical_item.date_id != self.date_id:
-            raise ValidationError(
-                {"date": ("Date assessment date must match the date assigned to the historical item.")}
-            )
-
-    def save(self, *args, **kwargs):
-        self.clean()
-        return super().save(*args, **kwargs)
-
-    def __str__(self) -> str:
-        return f"{self.historical_item} - {self.date}"
-
-
 class HistoricalItemProbableDate(models.Model):
     historical_item = models.ForeignKey(HistoricalItem, related_name="probable_date_links", on_delete=models.CASCADE)
     date = models.ForeignKey("common.Date", related_name="+", on_delete=models.PROTECT)
