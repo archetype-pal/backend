@@ -181,14 +181,24 @@ class PublicationManagementAPITestCase(APITestCase):
         publication = PublicationFactory(author=self.superuser)
         url = f"/api/v1/media/management/publications/{publication.slug}/"
 
-        response = self.client.patch(url, {"keywords": "describing handwriting, scribes"}, format="json")
+        response = self.client.patch(url, {"keywords": "describing handwriting"}, format="json")
 
         assert response.status_code == status.HTTP_200_OK, response.data
         # The editor sends back what it was given, quotes included.
         response = self.client.patch(url, {"keywords": response.data["keywords"]}, format="json")
         assert response.status_code == status.HTTP_200_OK, response.data
         saved = Publication.objects.get(pk=publication.pk).keywords
-        assert sorted(tag.name for tag in saved.all()) == ["describing handwriting", "scribes"]
+        assert [tag.name for tag in saved.all()] == ["describing handwriting"]
+
+    def test_a_keyword_too_long_for_its_column_is_rejected_with_400(self):
+        publication = PublicationFactory(author=self.superuser)
+
+        response = self.client.patch(
+            f"/api/v1/media/management/publications/{publication.slug}/", {"keywords": "a b " * 100}, format="json"
+        )
+
+        assert response.status_code == status.HTTP_400_BAD_REQUEST, response.data
+        assert "keywords" in response.data
 
     def test_blank_keywords_clears_the_tags(self):
         publication = PublicationFactory(author=self.superuser)

@@ -58,6 +58,13 @@ class TagStringField(serializers.CharField):
             raise serializers.ValidationError(
                 f"No more than {options.max_count} keywords are allowed (got {len(tags)})."
             )
+        max_length = (
+            self.parent.Meta.model._meta.get_field(self.field_name).related_model._meta.get_field("name").max_length
+        )
+        if any(len(tag) > max_length for tag in tags):
+            raise serializers.ValidationError(
+                f"A keyword may have at most {max_length} characters. Separate keywords with commas."
+            )
         return value
 
     def _tag_options(self):
