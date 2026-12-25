@@ -30,10 +30,26 @@ from .content_search import search_service
 
 PRESENTATION_CONTEXT = "http://iiif.io/api/presentation/3/context.json"
 
-# The addresses the specification accepts in `rights`.
-_LICENCE_URI_RE = re.compile(
-    r"https?://(?:creativecommons\.org/(?:licenses|publicdomain)|rightsstatements\.org/vocab)/", re.IGNORECASE
+_CREATIVE_COMMONS_RE = re.compile(
+    r"https?://(?:www\.)?creativecommons\.org/"
+    r"((?:licenses|publicdomain)/[a-z+-]+/\d\.\d(?:/[a-z]{2,3}(?=[/?#]|$))?)",
+    re.IGNORECASE,
 )
+_RIGHTS_STATEMENTS_RE = re.compile(
+    r"https?://(?:www\.)?rightsstatements\.org/(?:vocab|page)/([\w-]+/\d\.\d)", re.IGNORECASE
+)
+
+
+def _licence_uri(address: str) -> str | None:
+    """The URI both organisations define for the licence at *address*: http, and without the page's own ending.
+
+    `rights` accepts nothing else, while people paste the page they read ("https://…/by/4.0/deed.en").
+    """
+    if match := _CREATIVE_COMMONS_RE.match(address):
+        return f"http://creativecommons.org/{match[1].lower()}/"
+    if match := _RIGHTS_STATEMENTS_RE.match(address):
+        return f"http://rightsstatements.org/vocab/{match[1]}/"
+    return None
 
 
 def _rights_properties(rights: ImageRights) -> dict[str, Any]:
@@ -50,8 +66,8 @@ def _rights_properties(rights: ImageRights) -> dict[str, Any]:
             "value": {"none": [text]},
         }
     }
-    if _LICENCE_URI_RE.match(rights.rights_statement):
-        properties["rights"] = rights.rights_statement
+    if licence := _licence_uri(rights.rights_statement):
+        properties["rights"] = licence
     return properties
 
 
