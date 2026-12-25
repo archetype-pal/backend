@@ -163,8 +163,12 @@ class TestTheRecord:
         assert "Probable date: Perhaps late 1220s" in record
         assert "Dating notes: The witnesses fit the 1220s." in record
 
-        item.probable_dates.add(DateFactory(date="1225 X 1230"))
-        assert "Probable date: 1225 X 1230" in glyph_assist.image_record(page, user)
+        item.probable_dates.add(DateFactory(date="1225 X 1230", min_weight=1225, max_weight=1230))
+        assert "Probable date: 1225 X 1230; Perhaps late 1220s" in glyph_assist.image_record(page, user)
+
+        item.probable_dates.add(DateFactory(date="perhaps  late 1220s", min_weight=1226, max_weight=1229))
+        record = glyph_assist.image_record(page, user)
+        assert record.casefold().count("late 1220s") == 1
 
     def test_a_draft_only_reaches_the_model_for_someone_who_may_read_it(self, page, user):
         ImageTextFactory(item_image=page, status=ImageText.Status.DRAFT, content="<p>Unpublished words</p>")
