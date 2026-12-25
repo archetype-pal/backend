@@ -32,7 +32,7 @@ PRESENTATION_CONTEXT = "http://iiif.io/api/presentation/3/context.json"
 
 _CREATIVE_COMMONS_RE = re.compile(
     r"https?://(?:www\.)?creativecommons\.org/"
-    r"((?:licenses|publicdomain)/[a-z+-]+/\d\.\d(?:/[a-z]{2,3}(?=[/?#]|$))?)",
+    r"((?:licenses|publicdomain)/[a-z+-]+/\d\.\d(?:/(?:[a-z]{2,3}|scotland)(?=[/?#]|$))?)",
     re.IGNORECASE,
 )
 _RIGHTS_STATEMENTS_RE = re.compile(
