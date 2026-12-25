@@ -191,3 +191,54 @@ def test_manifest_endpoint_shows_editorial_graphs_to_signed_in_users_only(api_cl
     graph_page = res.data["items"][0]["annotations"][0]
     assert [item["motivation"] for item in graph_page["items"]] == ["commenting"]
     assert "illegible" in res.content.decode()
+
+
+CC_BY = "https://creativecommons.org/licenses/by/4.0/"
+
+
+def _manifest_of(*images):
+    return build_manifest(images[0].item_part, images=list(images), texts_by_image={}, graph_lookup={}, dims=_stub_dims)
+
+
+def test_manifest_without_a_notice_has_no_rights():
+    manifest = _manifest_of(ItemImageFactory())
+
+    assert not {"rights", "requiredStatement"} & (manifest.keys() | manifest["items"][0].keys())
+
+
+def test_manifest_carries_the_repository_notice_and_licence():
+    image = ItemImageFactory()
+    repository = image.item_part.current_item.repository
+    repository.attribution, repository.rights_statement = "© The Library", CC_BY
+
+    manifest = _manifest_of(image)
+
+    assert manifest["requiredStatement"]["value"] == {"none": [f"© The Library {CC_BY}"]}
+    assert manifest["rights"] == CC_BY
+    assert "requiredStatement" not in manifest["items"][0]
+
+
+def test_a_rights_page_that_is_no_licence_only_appears_in_the_notice():
+    image = ItemImageFactory()
+    image.item_part.current_item.repository.rights_statement = "https://library.example.org/terms"
+
+    manifest = _manifest_of(image)
+
+    assert manifest["requiredStatement"]["value"] == {"none": ["https://library.example.org/terms"]}
+    assert "rights" not in manifest
+
+
+def test_an_image_with_its_own_notice_states_it_on_its_canvas():
+    image = ItemImageFactory(attribution="© A photographer")
+    image.item_part.current_item.repository.rights_statement = CC_BY
+
+    canvas = _manifest_of(image)["items"][0]
+
+    assert canvas["requiredStatement"]["value"] == {"none": [f"© A photographer {CC_BY}"]}
+    assert canvas["rights"] == CC_BY
+
+
+def test_manifest_of_a_part_without_a_current_item():
+    image = ItemImageFactory(item_part__current_item=None)
+
+    assert "requiredStatement" not in _manifest_of(image)

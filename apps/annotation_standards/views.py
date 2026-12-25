@@ -79,7 +79,7 @@ def _load_item_part_iiif_data(request: Request, item_part_id: int):
     uses it to surface image/editorial annotations that aren't TEI-referenced
     text.
     """
-    item_part = get_object_or_404(ItemPart, pk=item_part_id)
+    item_part = get_object_or_404(ItemPart.objects.select_related("current_item__repository"), pk=item_part_id)
     images = list(ItemImage.objects.filter(item_part=item_part).in_reading_order())
     image_ids = [img.id for img in images]
 
