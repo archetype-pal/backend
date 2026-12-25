@@ -32,10 +32,10 @@ class DateManagementSerializer(serializers.ModelSerializer):
         attrs = super().validate(attrs)
         first, last = (attrs.get(name, getattr(self.instance, name, 0)) for name in ("min_weight", "max_weight"))
         # 0 stands for "no year", also while the two are entered one after the other.
-        if first and last and first > last:
+        if attrs.keys() & {"min_weight", "max_weight"} and first and last and first > last:
             raise serializers.ValidationError(
                 f"The first year ({first}) is after the last year ({last}). "
-                "To move both later, change the last one first."
+                "To move both later, change the last one first; to move both earlier, the first one."
             )
         return attrs
 

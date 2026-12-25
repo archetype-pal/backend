@@ -43,3 +43,9 @@ def test_a_year_that_is_no_number_is_refused(management_client, value):
     response = management_client.patch(f"{URL}{date.pk}/", {"max_weight": value}, format="json")
 
     assert response.status_code == 400
+
+
+def test_the_label_of_a_reversed_date_can_still_be_corrected(management_client):
+    date = DateFactory(min_weight=1175, max_weight=1150)
+
+    assert management_client.patch(f"{URL}{date.pk}/", {"date": "s. xii"}, format="json").status_code == 200
