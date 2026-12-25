@@ -299,10 +299,8 @@ def _catalogue(image: ItemImage) -> list[str]:
         _line("Catalogue date", item.date.date if item.date_id else ""),
     ]
     lines += [f"Catalogue number: {number}" for number in item.catalogue_numbers.select_related("catalogue")]
-    for assessment in item.date_assessments.select_related("date"):
-        lines.append(
-            f"Date assessment: {assessment.date.date} {assessment.probable_text_date} {assessment.dating_notes}"
-        )
+    probable = "; ".join(item.probable_dates.values_list("date", flat=True)) or item.probable_text_date
+    lines += [_line("Probable date", probable), _line("Dating notes", item.dating_notes)]
     for origin in item.origins.select_related("place"):
         lines.append(
             f"Origin: {origin.place.name}{' (doubtful)' if origin.dubitable else ''} {origin.evidence}".strip()
