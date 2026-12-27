@@ -57,6 +57,9 @@ builder.
 Document-shape changes that need a full reindex after deploy (most recent
 first):
 
+- **`catalogue_numbers_sort` on `item-parts` and `hands`** (`RRS 9` before `RRS 10`): run
+  `setup-search-indexes` straight after the update, or a sort by catalogue number is a
+  500, then reindex those two. Until the reindex, that sort has no effect.
 - **`sequence` on images, graphs and texts** (it orders the records of one
   shelfmark), and a new `locus_sort` on those and on clauses, people and places:
   run `setup-search-indexes` straight after the update, or a sort by `shelfmark`

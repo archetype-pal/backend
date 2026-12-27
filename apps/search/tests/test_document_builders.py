@@ -546,6 +546,10 @@ def test_catalogue_numbers_sort_by_number(index_type):
 
     first = CatalogueNumberFactory(historical_item=ItemPartFactory().historical_item, number="9")
     CatalogueNumberFactory(historical_item=ItemPartFactory().historical_item, number="10", catalogue=first.catalogue)
+    # As text, 11 comes before 8; the manuscript still belongs under 8.
+    several = ItemPartFactory().historical_item
+    for number in ("11", "8"):
+        CatalogueNumberFactory(historical_item=several, number=number, catalogue=first.catalogue)
     unnumbered = ItemPartFactory()
     for item_part in type(unnumbered).objects.all():
         HandFactory(item_part=item_part)
@@ -555,5 +559,6 @@ def test_catalogue_numbers_sort_by_number(index_type):
     key = registration.sort_attribute("catalogue_numbers")
     ordered = sorted((doc for doc in documents if key in doc), key=lambda doc: doc[key])
 
-    assert [doc["catalogue_numbers"][0].split()[-1] for doc in ordered] == ["9", "10"]
-    assert len(documents) == 3
+    numbers = [[number.split()[-1] for number in doc["catalogue_numbers"]] for doc in ordered]
+    assert numbers == [["11", "8"], ["9"], ["10"]]
+    assert len(documents) == 4

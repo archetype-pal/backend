@@ -3,10 +3,10 @@ import html
 from apps.common.text import collapse_whitespace
 from apps.search.documents.utils import (
     catalogue_numbers,
+    catalogue_numbers_sort,
     date_fields,
     drop_none,
     manuscript_context,
-    natural_sort_key,
     strip_html_for_search,
 )
 
@@ -29,7 +29,7 @@ def build_hand_document(obj) -> dict:
         "shelfmark": context["shelfmark"],
         "shelfmark_sort": context["shelfmark_sort"],
         "catalogue_numbers": numbers,
-        "catalogue_numbers_sort": natural_sort_key(", ".join(numbers) or None),
+        "catalogue_numbers_sort": catalogue_numbers_sort(numbers),
         # `date` is the hand's own date, not its manuscript's.
         **date_fields(obj.date),
         **date_fields(getattr(obj.item_part.historical_item, "date", None), prefix="manuscript_date"),
