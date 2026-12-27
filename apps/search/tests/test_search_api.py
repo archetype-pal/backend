@@ -86,7 +86,11 @@ class TestSearchListAPI:
     def test_graphs_sort_by_their_hands_date(self, api_client, meilisearch_indexes):
         _seed_documents(
             IndexType.GRAPHS,
-            [{"id": 900101, "hand_date_min": 1190}, {"id": 900102, "hand_date_min": 1110}],
+            # A graphs index takes no document that does not say it has no vector.
+            [
+                {"id": 900101, "hand_date_min": 1190, "_vectors": {"glyph": None}},
+                {"id": 900102, "hand_date_min": 1110, "_vectors": {"glyph": None}},
+            ],
         )
 
         response = api_client.get(
