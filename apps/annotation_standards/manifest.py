@@ -225,12 +225,20 @@ def build_manifest(
                 identifier=identifier,
             )
         )
+    rights = _rights_properties(inherited_rights(item_part))
+    licence = rights.get("rights")
+    if licence and any(image.rights_statement and _licence_uri(image.rights_statement) != licence for image in images):
+        # Here it would be read as every image's, so each image that shares it states it instead.
+        del rights["rights"]
+        for image, canvas in zip(images, canvases, strict=True):
+            if not image.rights_statement:
+                canvas["rights"] = licence
     return {
         "@context": PRESENTATION_CONTEXT,
         "id": f"{base_url}/api/v1/iiif/item-parts/{item_part.id}/manifest",
         "type": "Manifest",
         "label": {"none": [label]},
-        **_rights_properties(inherited_rights(item_part)),
+        **rights,
         "items": canvases,
         # Advertise search-within so IIIF clients (Mirador/UV) can query the
         # linked transcription regions of this manuscript part.
