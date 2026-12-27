@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.core import checks
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models.functions import Lower
@@ -23,9 +24,13 @@ def _choices(labels: list[str]) -> list[tuple[str, str]]:
     return [(label.lower(), label) for label in labels]
 
 
+def type_label(value: str) -> str:
+    return value[:1].upper() + value[1:].lower()
+
+
 def _type_choices(labels: list[str]) -> list[tuple[str, str]]:
     """`(value, label)` pairs for a type vocabulary: stored lower-cased, shown with its first letter capitalised."""
-    return [(label.lower(), label[:1].upper() + label[1:].lower()) for label in labels]
+    return [(label.lower(), type_label(label)) for label in labels]
 
 
 class Repository(models.Model):
@@ -53,7 +58,7 @@ class Repository(models.Model):
     # The copyright notice for this repository's images: `attribution` is the text shown with
     # them, `rights_statement` the licence or rights page (a URI, as IIIF Presentation 3.0 requires).
     rights_statement = models.URLField(blank=True, default="", db_default="")
-    attribution = models.CharField(max_length=255, blank=True, default="", db_default="")
+    attribution = models.TextField(blank=True, default="", db_default="")
     # Staff-only: who was asked, when, and what they answered.
     rights_notes = models.TextField(blank=True, default="", db_default="")
 
@@ -98,10 +103,8 @@ class CurrentItem(models.Model):
 
 
 class HistoricalItem(models.Model):
-    type = models.CharField(
-        max_length=20,
-        choices=_type_choices(settings.HISTORICAL_ITEM_TYPES),
-    )
+    # No `choices`: which types a site offers is a setting, and a record keeps the one it has.
+    type = models.CharField(max_length=20)
     format = models.ForeignKey(ItemFormat, null=True, blank=True, on_delete=models.SET_NULL)
     language = models.CharField(max_length=100, null=True, blank=True)
 
@@ -127,6 +130,22 @@ class HistoricalItem(models.Model):
         verbose_name = "Historical Item"
         ordering = ["id"]
 
+    @classmethod
+    def check(cls, **kwargs):
+        limit = cls._meta.get_field("type").max_length
+        too_long = [label for label in settings.HISTORICAL_ITEM_TYPES if len(label) > limit]
+        message = f"HISTORICAL_ITEM_TYPES: at most {limit} characters each, which these exceed: {', '.join(too_long)}."
+        return [*super().check(**kwargs), *([checks.Error(message, obj=cls)] if too_long else [])]
+
+    @classmethod
+    def type_choices(cls) -> dict[str, str]:
+        """The types on offer, by stored value: the site's own list, then any other that a record has."""
+        used = cls.objects.order_by("type").values_list("type", flat=True).distinct()
+        return dict(_type_choices([*settings.HISTORICAL_ITEM_TYPES, *filter(None, used)]))
+
+    def get_type_display(self) -> str:
+        return type_label(self.type or "")
+
     def get_catalogue_numbers_display(self) -> str:
         # Prefix each number with its (abbreviated) source, e.g. "Ker 236" — a bare
         # "236" is meaningless on its own.
@@ -134,48 +153,6 @@ class HistoricalItem(models.Model):
 
     def __str__(self):
         return f"{self.get_type_display()} {self.get_catalogue_numbers_display()}"
-
-
-class HistoricalItemDateAssessment(models.Model):
-    # Unused: the dating now lives on HistoricalItem. Kept one release so migration
-    # 0037 can reverse into it; drop it in the next release.
-    historical_item = models.ForeignKey(
-        HistoricalItem,
-        verbose_name=HistoricalItem._meta.verbose_name,
-        related_name="date_assessments",
-        on_delete=models.CASCADE,
-    )
-    date = models.ForeignKey(
-        "common.Date",
-        related_name="historical_item_assessments",
-        on_delete=models.CASCADE,
-    )
-    probable_text_date = models.CharField(max_length=100, blank=True, default="")
-    dating_notes = models.TextField(blank=True, default="")
-
-    class Meta:
-        verbose_name = "Date Assessment"
-        ordering = ["historical_item", "date"]
-        constraints = [
-            models.UniqueConstraint(
-                fields=["historical_item", "date"],
-                name="historical_item_date_assessment_unique",
-            ),
-        ]
-
-    def clean(self):
-        super().clean()
-        if self.historical_item_id and self.date_id and self.historical_item.date_id != self.date_id:
-            raise ValidationError(
-                {"date": ("Date assessment date must match the date assigned to the historical item.")}
-            )
-
-    def save(self, *args, **kwargs):
-        self.clean()
-        return super().save(*args, **kwargs)
-
-    def __str__(self) -> str:
-        return f"{self.historical_item} - {self.date}"
 
 
 class HistoricalItemProbableDate(models.Model):
@@ -360,16 +337,24 @@ class ItemImageQuerySet(models.QuerySet):
             return self
         return self.filter(item_part_id__gte=ItemPart.FIRST_REAL_ID)  # type: ignore[no-any-return]
 
+    def in_reading_order(self) -> ItemImageQuerySet:
+        """Each part's images in the order its editors gave them; those without a number follow, by locus."""
+        return self.order_by(  # type: ignore[no-any-return]
+            "item_part", models.F("sequence").asc(nulls_last=True), "locus", "id"
+        )
+
 
 class ItemImage(models.Model):
     item_part = models.ForeignKey(ItemPart, related_name="images", on_delete=models.CASCADE)
     image = IIIFField(max_length=200, upload_to="historical_items")
     locus = models.CharField(max_length=72, blank=True, default="")
+    # The place among the part's images, where an editor set one.
+    sequence = models.PositiveIntegerField(null=True, blank=True)
     tags = django_tagulous.models.TagField(force_lowercase=True, blank=True)
     # Only for an image whose terms differ from its repository's; empty inherits them
     # (`services.rights.resolve`).
     rights_statement = models.URLField(blank=True, default="", db_default="")
-    attribution = models.CharField(max_length=255, blank=True, default="", db_default="")
+    attribution = models.TextField(blank=True, default="", db_default="")
 
     objects = ItemImageQuerySet.as_manager()
 

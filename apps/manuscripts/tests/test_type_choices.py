@@ -4,6 +4,7 @@ from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
 import pytest
 
+from apps.manuscripts.models import HistoricalItem
 from apps.manuscripts.tests.factories import HistoricalItemFactory, ItemPartFactory, RepositoryFactory
 
 pytestmark = pytest.mark.django_db
@@ -34,10 +35,43 @@ def test_a_repository_saves_its_own_type_back(management_client):
     assert response.status_code == 200, response.data
 
 
-def test_the_choices_offer_lower_cased_values_with_a_capitalised_label(management_client):
+def test_the_choices_offer_lower_cased_values_with_a_capitalised_label(management_client, settings):
+    settings.HISTORICAL_ITEM_TYPES = ["Codex", "Papal Letter"]
+
     choices = management_client.options(ITEMS_URL).data["actions"]["POST"]["type"]["choices"]
 
-    assert {"value": "brieve-charter", "display_name": "Brieve-charter"} in choices
+    assert choices == [
+        {"value": "codex", "display_name": "Codex"},
+        {"value": "papal letter", "display_name": "Papal letter"},
+    ]
+
+
+def test_a_type_that_records_have_stays_usable_when_the_setting_does_not_list_it(management_client, settings):
+    """A site that updates without listing its types keeps every record as it was."""
+    settings.HISTORICAL_ITEM_TYPES = ["Codex"]
+    item = HistoricalItemFactory(type="brieve-charter")
+
+    listed = management_client.get(ITEMS_URL, {"type": "brieve-charter"}).data["results"]
+    choices = management_client.options(ITEMS_URL).data["actions"]["POST"]["type"]["choices"]
+    saved = management_client.patch(f"{ITEMS_URL}{item.pk}/", {"type": "brieve-charter"}, format="json")
+    created = management_client.post(ITEMS_URL, {"type": "brieve-charter"}, format="json")
+    unknown = management_client.post(ITEMS_URL, {"type": "scroll"}, format="json")
+
+    assert [row["type_display"] for row in listed] == ["Brieve-charter"]
+    assert [choice["value"] for choice in choices] == ["codex", "brieve-charter"]
+    assert (saved.status_code, created.status_code, unknown.status_code) == (200, 201, 400)
+
+
+def test_a_type_longer_than_the_column_is_refused_at_startup_and_on_save(management_client, settings):
+    settings.HISTORICAL_ITEM_TYPES = ["Codex"]
+    assert HistoricalItem.check() == []
+
+    settings.HISTORICAL_ITEM_TYPES = ["Codex", "Confirmation of charter"]
+    [error] = HistoricalItem.check()
+
+    assert error.msg.endswith("exceed: Confirmation of charter.")
+    refused = management_client.post(ITEMS_URL, {"type": "confirmation of charter"}, format="json")
+    assert refused.status_code == 400
 
 
 def test_readers_see_the_label(management_client, api_client):

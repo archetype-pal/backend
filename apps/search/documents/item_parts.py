@@ -4,6 +4,7 @@ from apps.common.text import collapse_whitespace
 from apps.search.documents.msdesc_parser import extract_msdesc_facets
 from apps.search.documents.utils import (
     catalogue_numbers,
+    catalogue_numbers_sort,
     display_label,
     drop_none,
     get_attr,
@@ -18,13 +19,15 @@ def build_item_part_document(obj) -> dict:
     images_count = len(images)
     locus = obj.current_item_locus.strip() or None
     descriptions, description_source = _descriptions(obj.historical_item)
+    numbers = catalogue_numbers(obj.historical_item)
     doc = {
         "id": obj.id,
         "display_label": display_label(obj),
         **manuscript_context(obj),
         "locus": locus,
         "locus_sort": natural_sort_key(locus),
-        "catalogue_numbers": catalogue_numbers(obj.historical_item),
+        "catalogue_numbers": numbers,
+        "catalogue_numbers_sort": catalogue_numbers_sort(numbers),
         "format": get_attr(obj, "historical_item__format__name"),
         "number_of_images": images_count,
         "image_availability": "With images" if images_count > 0 else "Without images",

@@ -221,6 +221,7 @@ class ItemImageManagementSerializer(serializers.ModelSerializer):
             "item_part_label",
             "image",
             "locus",
+            "sequence",
             "tags",
             "rights_statement",
             "attribution",
@@ -251,6 +252,7 @@ class ItemImageManagementSerializer(serializers.ModelSerializer):
                 ItemImage.objects.select_for_update().get(pk=instance.pk)
                 if error := hand_attribution_error(instance):
                     raise serializers.ValidationError({"item_part": [error]})
+                validated_data.setdefault("sequence", None)  # its place was among the old part's images
             return super().update(instance, validated_data)
 
 
@@ -307,10 +309,25 @@ class ItemPartManagementSerializer(serializers.ModelSerializer):
         ]
 
 
+class HistoricalItemTypeField(serializers.CharField):
+    """One of `HistoricalItem.type_choices()`; DRF's metadata reads `choices` for the backoffice's menu."""
+
+    @property
+    def choices(self) -> dict[str, str]:
+        return HistoricalItem.type_choices()
+
+    def to_internal_value(self, data):
+        value = super().to_internal_value(data)
+        if value not in self.choices:
+            raise serializers.ValidationError(f'"{value}" is not a valid choice.')
+        return value
+
+
 class HistoricalItemListManagementSerializer(serializers.ModelSerializer):
     """List row; `repository_label` / `shelfmark` are the queryset's sort-key annotations
     (`optimize_historical_item_management_queryset`), so what is shown is what is sorted."""
 
+    type = HistoricalItemTypeField(max_length=20)
     catalogue_numbers_display = serializers.CharField(source="get_catalogue_numbers_display", read_only=True)
     type_display = serializers.CharField(source="get_type_display", read_only=True)
     date_display = serializers.StringRelatedField(source="date", read_only=True)
@@ -361,7 +378,17 @@ class ItemPartWorkspaceImageSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ItemImage
-        fields = ["id", "image", "image_path", "locus", "tags", "rights_statement", "attribution", "text_count"]
+        fields = [
+            "id",
+            "image",
+            "image_path",
+            "locus",
+            "sequence",
+            "tags",
+            "rights_statement",
+            "attribution",
+            "text_count",
+        ]
 
     def get_image_path(self, obj) -> str | None:
         return obj.image.name if obj.image else None
@@ -485,6 +512,8 @@ class HistoricalItemDetailManagementSerializer(serializers.ModelSerializer):
 
 
 class HistoricalItemWriteManagementSerializer(ProbableDatesManagementSerializer):
+    type = HistoricalItemTypeField(max_length=20)
+
     class Meta:
         model = HistoricalItem
         fields = [

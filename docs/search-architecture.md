@@ -198,7 +198,8 @@ GET /api/v1/search/<segment>/?…           views_search.py
    parsers.py: parse_search_query() → SearchQuery
        │  • structured filter params, sort, limit, offset
        │    (offset clamped to MAX_OFFSET = 1,000,000)
-       │  • qb= base64url query-builder tree → qb_parser.py
+       │  • qb= base64url query-builder tree → qb_parser.py, which runs one
+       │    search per "contains" condition
        │  • parse_facet_attributes() — facet selections
        │
        ▼
@@ -236,7 +237,15 @@ tests in `test_parsers.py`, `test_meilisearch_layer.py` and
   `shelfmark_sort`, a natural-order key `documents/utils.py` derives so
   `MS 2` sorts before `MS 10`). The parser keeps the public name — it is
   what `ordering.current` and `/meta/` echo — and the reader swaps it in.
+  On images, graphs and texts, records of one shelfmark follow in their images'
+  `sequence`, then by locus; an image without a number comes after those with one.
+  `in_reading_order()` does the same, but compares the locus as text (`27r` before `3r`).
   The writer declares both (`index_sortable_attributes`).
+- **A chosen sort outranks relevance.** The writer moves Meilisearch's `sort`
+  ranking rule to second place, after `words`: records with every word of the
+  keyword come first, in the chosen order, typo matches among them; records with
+  only some of the words follow, in the same order. Without a chosen sort the
+  rule does nothing.
 - **`_formatted` is pruned.** The reader highlights only the index's
   searchable attributes, and `_formatted` is cut down to those plus
   whatever the query asked to crop. Everything else in a hit (the
@@ -269,6 +278,12 @@ tests in `test_parsers.py`, `test_meilisearch_layer.py` and
   export formats, so a client can build its controls without a search.
 - **`…/export/`** serves the CSV, BibTeX or JSON as a file with a
   `Content-Disposition` attachment; the JSON file is the array of rows.
+- **Query-builder conditions.** Each compiles to a filter clause. `contains`
+  searches its one field first and filters on the ids found: Meilisearch's own
+  `CONTAINS` is experimental and reads only the first 468 bytes of a value.
+  `starts_with` is `STARTS WITH`; `is_empty` matches a missing, null or blank
+  field, because the builders leave unset fields out. None of them is part of
+  the keyword, so they are not highlighted and do not rank.
 - **Query-builder comparisons.** `gte` / `lte` compile to `>=` / `<=`.
 
 ### Glyph similarity ("letters like this")

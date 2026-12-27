@@ -41,25 +41,8 @@ env = environ.Env(
     MEILISEARCH_INDEX_PREFIX=(str, ""),
     SITE_NAME=(str, "Archetype"),
     FRONTEND_URL=(str, ""),  # empty: the first CORS_ALLOWED_ORIGINS entry
-    HISTORICAL_ITEM_TYPES=(
-        list,
-        [
-            "Agreement",
-            "Brieve",
-            "Brieve-Charter",
-            "Charter",
-            "Charter/Brieve",
-            "Diploma",
-            "Inquest",
-            "Letter",
-            "Memorandum",
-            "Notification",
-            "Notitia",
-            "Papal letter",
-            "Receipt",
-            "Settlement",
-        ],
-    ),
+    # A site lists its own; the types its records already have are always accepted too.
+    HISTORICAL_ITEM_TYPES=(list, ["Manuscript", "Charter", "Letter", "Document"]),
     HISTORICAL_ITEM_HAIR_TYPES=(list, ["FHFH", "FHHF", "HFFH", "HFHF", "Mixed"]),
     REPOSITORY_TYPES=(list, ["Library", "Institution", "Person", "Online Resource", "Unknown"]),
     CHARACTER_ITEM_TYPES=(list, ["Majuscule Letter", "Minuscule Letter", "Numeral", "Punctuation", "Symbol", "Accent"]),

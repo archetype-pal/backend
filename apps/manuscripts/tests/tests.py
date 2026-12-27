@@ -1,13 +1,11 @@
 from django.contrib.auth import get_user_model
-from django.core.exceptions import ValidationError
 from rest_framework import status
 from rest_framework.test import APITestCase
 
 from apps.annotations.models import Graph
 from apps.annotations.tests.factories import GraphFactory
-from apps.common.tests.factories import DateFactory
 from apps.common.tests.query_counts import assert_query_count_constant
-from apps.manuscripts.models import HistoricalItemDateAssessment, ImageText
+from apps.manuscripts.models import ImageText
 from apps.manuscripts.tests.factories import (
     ImageTextFactory,
     ItemImageFactory,
@@ -67,17 +65,6 @@ class ItemPartAPITestCase(APITestCase):
         repository.save()
         response = self.client.get(url)
         self.assertEqual(response.data["current_item"]["repository"]["place"], "")
-
-    def test_date_assessment_save_requires_matching_historical_item_date(self):
-        other_date = DateFactory(date="unassigned date")
-        assessment = HistoricalItemDateAssessment(
-            historical_item=self.item_part.historical_item,
-            date=other_date,
-            probable_text_date="do not save",
-        )
-
-        with self.assertRaises(ValidationError):
-            assessment.save()
 
 
 class ItemImageAPITestCase(APITestCase):

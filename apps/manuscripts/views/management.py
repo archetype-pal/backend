@@ -141,7 +141,9 @@ class ItemPartManagementViewSet(ManagementViewSet):
 
 class ItemImageManagementViewSet(ManagementViewSet):
     queryset = with_annotation_count(
-        ItemImage.objects.select_related("item_part__current_item__repository", "item_part__historical_item").all()
+        ItemImage.objects.in_reading_order().select_related(
+            "item_part__current_item__repository", "item_part__historical_item"
+        )
     ).prefetch_related(
         Prefetch("texts", queryset=image_text_management_queryset(ImageText.objects.all())),
         "tags",

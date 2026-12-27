@@ -25,7 +25,12 @@ def optimize_historical_item_management_queryset(
         # The workspace payload nests every part with its images (plus text
         # counts and tags) and msDesc areas; see ItemPartWorkspaceSerializer.
         parts = ItemPart.objects.select_related("current_item__repository").prefetch_related(
-            Prefetch("images", queryset=ItemImage.objects.annotate(text_count=Count("texts")).prefetch_related("tags")),
+            Prefetch(
+                "images",
+                queryset=ItemImage.objects.annotate(text_count=Count("texts"))
+                .in_reading_order()
+                .prefetch_related("tags"),
+            ),
             "msdesc_areas",
             Prefetch(
                 "text_links",
