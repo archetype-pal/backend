@@ -111,9 +111,9 @@ questions about a shape (W3.5, W3.6) do send crops to `claude`.
   and no image data (`apps/datasets/export.py`). A crop release is gated on
   `may_redistribute_crops`, which refuses anything not cleared in writing
   (`apps/manuscripts/services/rights.py`).
-- A IIIF manifest states a rights statement only when every image it covers
-  shares that statement, so one permissively licensed image cannot lend its
-  terms to an archive's (`apps/annotation_standards/manifest.py`).
+- A IIIF manifest states a licence for all its images only when every image
+  shares it; otherwise each image states its own, so one cannot lend its terms
+  to another's (`apps/annotation_standards/manifest.py`).
 
 ### What a model produces is reviewed before it enters the record (C1)
 
