@@ -225,11 +225,14 @@ def build_manifest(
                 identifier=identifier,
             )
         )
-    notice = inherited_rights(item_part)
-    rights = _rights_properties(notice)
-    if any(image.rights_statement not in ("", notice.rights_statement) for image in images):
-        # A licence here is read as every image's. The canvases say which has another.
-        rights.pop("rights", None)
+    rights = _rights_properties(inherited_rights(item_part))
+    licence = rights.get("rights")
+    if licence and any(image.rights_statement and _licence_uri(image.rights_statement) != licence for image in images):
+        # Here it would be read as every image's, so each image that shares it states it instead.
+        del rights["rights"]
+        for image, canvas in zip(images, canvases, strict=True):
+            if not image.rights_statement:
+                canvas["rights"] = licence
     return {
         "@context": PRESENTATION_CONTEXT,
         "id": f"{base_url}/api/v1/iiif/item-parts/{item_part.id}/manifest",

@@ -240,16 +240,28 @@ def test_an_image_with_its_own_notice_states_it_on_its_canvas():
     assert canvas["rights"] == CC_BY_URI
 
 
-def test_no_licence_is_stated_for_all_when_one_image_has_other_terms():
-    """A program that reads only the manifest's `rights` would apply it to that image too."""
-    image = ItemImageFactory(rights_statement="https://archive.example.org/terms")
-    image.item_part.current_item.repository.rights_statement = CC_BY
+def _manifest_with(*rights_statements):
+    images = [ItemImageFactory(rights_statement=rights_statements[0])]
+    part = images[0].item_part
+    part.current_item.repository.rights_statement = CC_BY
+    images += [ItemImageFactory(item_part=part, rights_statement=statement) for statement in rights_statements[1:]]
+    return build_manifest(part, images=images, texts_by_image={}, graph_lookup={}, dims=lambda _: (100, 100))
 
-    manifest = _manifest_of(image)
+
+def test_a_licence_that_one_image_does_not_share_is_stated_by_the_others():
+    """A program that reads only the manifest's `rights` would apply it to that image too."""
+    manifest = _manifest_with("https://archive.example.org/terms", "")
 
     assert "rights" not in manifest
     assert manifest["requiredStatement"]["value"] == {"none": [CC_BY]}
-    assert manifest["items"][0]["requiredStatement"]["value"] == {"none": ["https://archive.example.org/terms"]}
+    other, sharing = manifest["items"]
+    assert "rights" not in other
+    assert other["requiredStatement"]["value"] == {"none": ["https://archive.example.org/terms"]}
+    assert sharing["rights"] == CC_BY_URI
+
+
+def test_the_same_licence_written_another_way_is_still_shared():
+    assert _manifest_with(f"{CC_BY}deed.en", "")["rights"] == CC_BY_URI
 
 
 def test_manifest_of_a_part_without_a_current_item():
