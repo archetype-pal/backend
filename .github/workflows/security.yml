@@ -41,8 +41,10 @@ jobs:
           enable-cache: true
       - name: Export dependencies for audit
         run: uv export --format requirements-txt > requirements-audit.txt
+      # CVE-2026-137940 is in Pillow's ImageMath, which nothing here uses, and no release
+      # fixes it yet. Drop the flag once one does.
       - name: Run dependency audit
-        run: uvx pip-audit --disable-pip -r requirements-audit.txt
+        run: uvx pip-audit --disable-pip -r requirements-audit.txt --ignore-vuln CVE-2026-137940
 
   # secret-scan:
   #   runs-on: ubuntu-latest
