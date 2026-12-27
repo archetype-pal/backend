@@ -27,13 +27,10 @@ services:
     # created with 2.36, and the trixie base (glibc 2.41) triggers a collation
     # version mismatch that would force a REINDEX. The postgres image isn't
     # CVE-scanned by CD, so a newer base buys nothing here.
-    # POSTGRES_IMAGE is overridden by scripts/upgrade-postgres-17-to-18-local.sh.
-    image: ${POSTGRES_IMAGE:-postgres:18.7-bookworm}
+    image: postgres:19.0-bookworm
     volumes:
-      # PostgreSQL 18 Docker images use versioned PGDATA under /var/lib/postgresql.
-      # Keep the volume mounted at the parent so future major upgrades can use
-      # the official versioned layout.
-      - postgres18:/var/lib/postgresql
+      # Each major version has its own volume; `just postgres-upgrade-18-to-19` fills this one.
+      - postgres19:/var/lib/postgresql
     ports:
       - "5432:5432"
     environment:
@@ -42,7 +39,7 @@ services:
       - POSTGRES_DB=${POSTGRES_DB}
       - POSTGRES_USER=${POSTGRES_USER}
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
-      - PGDATA=${PGDATA}
+      - PGDATA=/var/lib/postgresql/19/docker
     healthcheck:
       test: [ "CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\"" ]
       interval: 5s
@@ -169,5 +166,5 @@ services:
         condition: service_started
 
 volumes:
-  postgres18:
+  postgres19:
   meilisearch_data:
