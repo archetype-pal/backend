@@ -121,6 +121,7 @@ _TEXT_CONTEXT_FACETS = ["text_type", "type", "repository_city", "repository_name
 # locus too.
 _SHELFMARK_SORT = {"shelfmark": "shelfmark_sort"}
 _LOCUS_SORT = {**_SHELFMARK_SORT, "locus": "locus_sort"}
+_CATALOGUE_NUMBER_SORT = {"catalogue_numbers": "catalogue_numbers_sort"}
 
 
 def _mentions_index(
@@ -202,7 +203,7 @@ INDEX_REGISTRY: dict[IndexType, IndexRegistration] = {
             "date_min",
             "date_max",
         ],
-        sort_aliases={**_SHELFMARK_SORT, "locus": "locus_sort"},
+        sort_aliases={**_LOCUS_SORT, **_CATALOGUE_NUMBER_SORT},
         sort_tiebreakers={"shelfmark": ["locus"]},
         default_facet_attributes=[
             "image_availability",
@@ -351,7 +352,7 @@ INDEX_REGISTRY: dict[IndexType, IndexRegistration] = {
             "manuscript_date_min",
             "manuscript_date_max",
         ],
-        sort_aliases=_SHELFMARK_SORT,
+        sort_aliases={**_SHELFMARK_SORT, **_CATALOGUE_NUMBER_SORT},
         default_facet_attributes=["repository_city", "repository_name", "place", "date_min", "date_max"],
         searchable_attributes=["name", "scribe", "place", "description", "repository_name", "shelfmark"],
     ),
