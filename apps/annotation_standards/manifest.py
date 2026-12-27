@@ -225,12 +225,17 @@ def build_manifest(
                 identifier=identifier,
             )
         )
+    notice = inherited_rights(item_part)
+    rights = _rights_properties(notice)
+    if any(image.rights_statement not in ("", notice.rights_statement) for image in images):
+        # A licence here is read as every image's. The canvases say which has another.
+        rights.pop("rights", None)
     return {
         "@context": PRESENTATION_CONTEXT,
         "id": f"{base_url}/api/v1/iiif/item-parts/{item_part.id}/manifest",
         "type": "Manifest",
         "label": {"none": [label]},
-        **_rights_properties(inherited_rights(item_part)),
+        **rights,
         "items": canvases,
         # Advertise search-within so IIIF clients (Mirador/UV) can query the
         # linked transcription regions of this manuscript part.

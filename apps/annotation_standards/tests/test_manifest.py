@@ -240,6 +240,18 @@ def test_an_image_with_its_own_notice_states_it_on_its_canvas():
     assert canvas["rights"] == CC_BY_URI
 
 
+def test_no_licence_is_stated_for_all_when_one_image_has_other_terms():
+    """A program that reads only the manifest's `rights` would apply it to that image too."""
+    image = ItemImageFactory(rights_statement="https://archive.example.org/terms")
+    image.item_part.current_item.repository.rights_statement = CC_BY
+
+    manifest = _manifest_of(image)
+
+    assert "rights" not in manifest
+    assert manifest["requiredStatement"]["value"] == {"none": [CC_BY]}
+    assert manifest["items"][0]["requiredStatement"]["value"] == {"none": ["https://archive.example.org/terms"]}
+
+
 def test_manifest_of_a_part_without_a_current_item():
     image = ItemImageFactory(item_part__current_item=None)
 
