@@ -40,7 +40,8 @@ start() { # container, volume, major version
         docker exec "$1" pg_isready -q -h 127.0.0.1 && return
         sleep 1
     done
-    die "PostgreSQL $3 did not start; see: docker logs $1"
+    docker logs "$1" >&2
+    die "PostgreSQL $3 did not start; its log is above."
 }
 
 echo "Stopping the dev stack"

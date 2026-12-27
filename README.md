@@ -30,7 +30,7 @@ Works on Linux, macOS (Apple Silicon included — every image is multi-arch),
 and Windows. On Windows run commands from WSL2 (recommended) or Git Bash so
 `just` and the shell recipes work.
 
-A local database from PostgreSQL 18 has to be copied once: `just postgres-upgrade-18-to-19`. It keeps the old volume, and the recipes refuse to start on an empty database until you have run it. To start afresh instead, remove the old volume: `docker volume rm archetype-dev_postgres18`.
+A local database from PostgreSQL 18 has to be copied once: `just postgres-upgrade-18-to-19`. It keeps the old volume, and the recipes refuse to start on an empty database until you have run it. To start afresh instead, remove the old volume: `just down && docker volume rm archetype-dev_postgres18`.
 
 ### Testing
 
