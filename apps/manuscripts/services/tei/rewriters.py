@@ -110,8 +110,9 @@ class BufferedRewriter(Scanner):
 
     Void elements and self-closing tags are never buffered — they are passed
     through as written (re-synthesizing `<br />` as `<br/>` would break the
-    round-trip). `render_node` receives ``{"tag", "attrs", "parts"}`` where
-    ``parts`` are the already-rendered children, in order.
+    round-trip). `render_node` receives ``{"tag", "name", "attrs", "parts"}``:
+    ``name`` is the tag as written, with the case that HTMLParser folds in
+    ``tag``, and ``parts`` are the already-rendered children, in order.
 
     `flush_unclosed` controls what happens to elements still open at the end
     of malformed input: ``True`` emits their open tag and content into the
@@ -137,7 +138,8 @@ class BufferedRewriter(Scanner):
             raw = self.get_starttag_text()
             self._emit(raw if raw is not None else f"<{tag}{render_attrs(attrs)}>")
             return
-        self._stack.append({"tag": tag, "attrs": attrs, "parts": []})
+        name = (self.get_starttag_text() or f"<{tag}")[1 : 1 + len(tag)]
+        self._stack.append({"tag": tag, "name": name, "attrs": attrs, "parts": []})
 
     def handle_startendtag(self, tag: str, attrs: Attrs) -> None:
         raw = self.get_starttag_text()

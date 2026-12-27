@@ -81,7 +81,7 @@ class TestEmbedder:
         client = MagicMock()
         client.wait_for_task.return_value = _task("succeeded")
         index = client.index.return_value
-        index.update_typo_tolerance.return_value = SimpleNamespace(task_uid=5)
+        index.update_ranking_rules.return_value = SimpleNamespace(task_uid=5)
         index.update_embedders.return_value = SimpleNamespace(task_uid=6)
 
         _writer(client)._apply_index_settings("graphs", IndexType.GRAPHS)

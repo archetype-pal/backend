@@ -21,13 +21,8 @@ import re
 from apps.common.models import Date
 from apps.manuscripts.models import HistoricalItem
 
-# Generous bounds for a corpus of Scottish royal charters c.1100-1250. Anything
-# outside this is a data-entry artefact rather than a scholarly claim.
-PLAUSIBLE_EARLIEST = 1000
-PLAUSIBLE_LATEST = 1400
-
-# Years as written in a date label: 1000-1499, four digits.
-_YEAR = re.compile(r"\b(1[0-4]\d{2})\b")
+# Years as written in a date label. Three digits are too often a day or a number in a series.
+_YEAR = re.compile(r"\b([12]\d{3})\b")
 
 
 @dataclass
@@ -62,8 +57,12 @@ class Audit:
         return [p for p in self.problems if p.kind == kind]
 
 
-def run() -> Audit:
-    """Audit every dating in the corpus. Read-only."""
+def run(*, earliest: int | None = None, latest: int | None = None) -> Audit:
+    """Audit every dating in the corpus. Read-only.
+
+    `earliest` and `latest` are the corpus's period, which only its editors know;
+    without them no dating is out of era.
+    """
     audit = Audit(
         dates=Date.objects.count(),
         items=HistoricalItem.objects.count(),
@@ -88,7 +87,7 @@ def run() -> Audit:
             )
             continue
 
-        if low < PLAUSIBLE_EARLIEST or high > PLAUSIBLE_LATEST:
+        if (earliest is not None and low < earliest) or (latest is not None and high > latest):
             audit.problems.append(
                 Problem(
                     date_id,
@@ -96,7 +95,7 @@ def run() -> Audit:
                     low,
                     high,
                     "out_of_era",
-                    f"Range {low}-{high} falls outside {PLAUSIBLE_EARLIEST}-{PLAUSIBLE_LATEST}.",
+                    f"Range {low}-{high} falls outside {earliest or '…'}-{latest or '…'}.",
                 )
             )
             continue

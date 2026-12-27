@@ -13,6 +13,7 @@ falls back to a default when the image server is unreachable.
 from __future__ import annotations
 
 from collections.abc import Callable
+import re
 from typing import Any
 
 from apps.annotations.models import Graph
@@ -21,12 +22,53 @@ from apps.manuscripts.services.iiif import (
     resolve_dimensions_for,
     resolve_image_dimensions as resolve_dimensions,
 )
+from apps.manuscripts.services.rights import ImageRights, inherited_rights, resolve
 from apps.manuscripts.services.tei import parse_graph_refs
 
 from .annotation_body import ANNOTATION_MOTIVATIONS, annotation_body_items
 from .content_search import search_service
 
 PRESENTATION_CONTEXT = "http://iiif.io/api/presentation/3/context.json"
+
+_CREATIVE_COMMONS_RE = re.compile(
+    r"https?://(?:www\.)?creativecommons\.org/"
+    r"((?:licenses|publicdomain)/[a-z+-]+/\d\.\d(?:/(?:[a-z]{2,3}|scotland)(?=[/?#]|$))?)",
+    re.IGNORECASE,
+)
+_RIGHTS_STATEMENTS_RE = re.compile(
+    r"https?://(?:www\.)?rightsstatements\.org/(?:vocab|page)/([\w-]+/\d\.\d)", re.IGNORECASE
+)
+
+
+def _licence_uri(address: str) -> str | None:
+    """The URI both organisations define for the licence at *address*: http, and without the page's own ending.
+
+    `rights` accepts nothing else, while people paste the page they read ("https://…/by/4.0/deed.en").
+    """
+    if match := _CREATIVE_COMMONS_RE.match(address):
+        return f"http://creativecommons.org/{match[1].lower()}/"
+    if match := _RIGHTS_STATEMENTS_RE.match(address):
+        return f"http://rightsstatements.org/vocab/{match[1]}/"
+    return None
+
+
+def _rights_properties(rights: ImageRights) -> dict[str, Any]:
+    """`requiredStatement`, which viewers must show, and `rights`, the licence a program can read.
+
+    Both texts share one value: Mirador puts a label on the first value only.
+    """
+    text = " ".join(part for part in (rights.attribution, rights.rights_statement) if part)
+    if not text:
+        return {}
+    properties: dict[str, Any] = {
+        "requiredStatement": {
+            "label": {"en": ["Copyright notice"], "fr": ["Mention de droits d'auteur"], "de": ["Urheberrechtshinweis"]},
+            "value": {"none": [text]},
+        }
+    }
+    if licence := _licence_uri(rights.rights_statement):
+        properties["rights"] = licence
+    return properties
 
 
 def _canvas(
@@ -49,6 +91,8 @@ def _canvas(
         "height": height,
         "width": width,
     }
+    if image.attribution or image.rights_statement:
+        canvas |= _rights_properties(resolve(image))
     if identifier:
         canvas["items"] = [
             {
@@ -181,50 +225,14 @@ def build_manifest(
                 identifier=identifier,
             )
         )
-    manifest: dict[str, Any] = {
+    return {
         "@context": PRESENTATION_CONTEXT,
         "id": f"{base_url}/api/v1/iiif/item-parts/{item_part.id}/manifest",
         "type": "Manifest",
         "label": {"none": [label]},
+        **_rights_properties(inherited_rights(item_part)),
         "items": canvases,
         # Advertise search-within so IIIF clients (Mirador/UV) can query the
         # linked transcription regions of this manuscript part.
         "service": [search_service(item_part.id, base_url=base_url)],
     }
-    manifest.update(_rights(images))
-    return manifest
-
-
-def _rights(images: list) -> dict[str, Any]:
-    """IIIF `rights` and `requiredStatement` for a part's images.
-
-    Asserted in the manifest rather than held only in our database, because the
-    consumers who most need the terms — the IIIF clients and aggregators that
-    fetch our images — never see our database. Omitted entirely when unrecorded:
-    a manifest that asserts no terms is honest, one that asserts empty terms
-    reads as "no rights reserved".
-    """
-    from apps.manuscripts.services.rights import resolve
-
-    if not images:
-        return {}
-    terms = [resolve(image) for image in images]
-    statements = {t.rights_statement for t in terms}
-    # Manifest-level `rights` covers every canvas, so assert it only when every
-    # image genuinely shares one statement. Taking the first non-empty one would
-    # publish a single donated image's permissive terms over an archive's
-    # uncleared photography — the exact over-broad claim W0.4 exists to prevent.
-    if len(statements) != 1:
-        return {}
-    statement = statements.pop()
-    if not statement:
-        return {}
-
-    out: dict[str, Any] = {"rights": statement}
-    attributions = {t.attribution for t in terms if t.attribution}
-    if len(attributions) == 1:
-        out["requiredStatement"] = {
-            "label": {"en": ["Attribution"]},
-            "value": {"en": [attributions.pop()]},
-        }
-    return out

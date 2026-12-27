@@ -7,7 +7,6 @@ from apps.manuscripts.models import (
     CatalogueNumber,
     CurrentItem,
     HistoricalItem,
-    HistoricalItemDateAssessment,
     HistoricalItemDescription,
     HistoricalItemOrigin,
     ImageText,
@@ -99,16 +98,6 @@ class HistoricalItemOriginFactory(factory.django.DjangoModelFactory):
 
     historical_item = factory.SubFactory(HistoricalItemFactory)
     place = factory.SubFactory("apps.common.tests.factories.PlaceFactory")
-
-
-class HistoricalItemDateAssessmentFactory(factory.django.DjangoModelFactory):
-    class Meta:
-        model = HistoricalItemDateAssessment
-
-    historical_item = factory.SubFactory(HistoricalItemFactory)
-    date = factory.SelfAttribute("historical_item.date")
-    probable_text_date = factory.Faker("sentence", nb_words=4)
-    dating_notes = factory.Faker("paragraph")
 
 
 class ItemImageFactory(factory.django.DjangoModelFactory):

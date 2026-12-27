@@ -57,6 +57,21 @@ builder.
 Document-shape changes that need a full reindex after deploy (most recent
 first):
 
+- **`catalogue_numbers_sort` on `item-parts` and `hands`** (`RRS 9` before `RRS 10`): run
+  `setup-search-indexes` straight after the update, or a sort by catalogue number is a
+  500, then reindex those two. Until the reindex, that sort has no effect.
+- **`sequence` on images, graphs and texts** (it orders the records of one
+  shelfmark), and a new `locus_sort` on those and on clauses, people and places:
+  run `setup-search-indexes` straight after the update, or a sort by `shelfmark`
+  on the first three is a 500. Number the images first where a site needs another
+  order than by locus. Then reindex those six and `item-parts`, whose card shows
+  the first image.
+- **`scribe` on hands, `locus_sort` on images, graphs, texts, clauses, people and
+  places** (`locus` sorts folios by number; the first three also break
+  `shelfmark` ties with it): run `setup-search-indexes` straight after the
+  update, then reindex those seven indexes. Until the setup has run, Meilisearch
+  rejects a sort by `shelfmark` or `locus` on them, which is a 500; until the
+  reindex, a sort by `locus` has no effect.
 - `date_min` and `date_max` on `scribes`, from the scribe's period:
   reindex `scribes` once both containers run the new image. Until then a
   Period sort fails, because the index has not been told about the new

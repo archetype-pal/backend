@@ -3,7 +3,6 @@ republish its crops (AI programme W0.4): nobody until someone records that an ar
 
 import pytest
 
-from apps.annotation_standards.manifest import build_manifest
 from apps.common.tests.query_counts import assert_query_count_constant
 from apps.manuscripts.models import Repository
 from apps.manuscripts.services import rights
@@ -160,34 +159,13 @@ class TestClearanceSummary:
 
 
 @pytest.mark.django_db
-class TestManifestAssertions:
-    def _manifest(self, image):
-        return build_manifest(
-            image.item_part,
-            images=[image],
-            texts_by_image={},
-            graph_lookup={},
-            base_url="http://testserver",
-            dims=lambda identifier: (100, 100),
-        )
+def test_a_repository_takes_a_provider_notice_of_any_length(api_client, management_client):
+    image = _image()
+    notice = "© The British Library Board. " + "The image may be used for research. " * 12
 
-    def test_a_manifest_asserts_recorded_terms(self):
-        repository = RepositoryFactory(
-            rights_statement="https://rightsstatements.org/vocab/InC/1.0/",
-            attribution="Example Archive",
-        )
-        image = ItemImageFactory(item_part=ItemPartFactory(current_item__repository=repository))
+    saved = management_client.patch(
+        f"{MANAGEMENT_URL}repositories/{image.item_part.current_item.repository_id}/", {"attribution": notice.strip()}
+    )
 
-        manifest = self._manifest(image)
-
-        assert manifest["rights"] == "https://rightsstatements.org/vocab/InC/1.0/"
-        assert manifest["requiredStatement"]["value"]["en"] == ["Example Archive"]
-
-    def test_a_manifest_asserts_nothing_when_terms_are_unrecorded(self):
-        """An empty `rights` reads as "no rights reserved"; omission is honest."""
-        image = ItemImageFactory()
-
-        manifest = self._manifest(image)
-
-        assert "rights" not in manifest
-        assert "requiredStatement" not in manifest
+    assert saved.status_code == 200, saved.data
+    assert api_client.get(f"{IMAGES_URL}{image.pk}/").data["rights"]["attribution"] == notice.strip()

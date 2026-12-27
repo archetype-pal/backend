@@ -87,6 +87,11 @@ def catalogue_numbers(historical_item) -> list[str]:
     return [str(number) for number in historical_item.catalogue_numbers.all()]
 
 
+def catalogue_numbers_sort(numbers: list[str]) -> str | None:
+    """The key that sorts a manuscript by its lowest catalogue number: `RRS 9` before `RRS 10`."""
+    return ", ".join(sorted(natural_sort_key(number) or "" for number in numbers)) or None
+
+
 def text_context(image_text) -> dict:
     """The fields shared by every document derived from an `ImageText` row.
 
@@ -105,6 +110,8 @@ def text_context(image_text) -> dict:
         **manuscript_context(item_part),
         "catalogue_numbers": catalogue_numbers(historical_item),
         "locus": item_image.locus if item_image else "",
+        "locus_sort": natural_sort_key(item_image.locus or None) if item_image else None,
+        "sequence": item_image.sequence if item_image else None,
         "status": image_text.status,
         "thumbnail_iiif": item_image.image.iiif.info if item_image else None,
     }

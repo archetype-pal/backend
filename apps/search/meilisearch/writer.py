@@ -24,6 +24,9 @@ class MeilisearchIndexWriter(MeilisearchAdapter):
     # Meilisearch silently drops a facet's values past `maxValuesPerFacet` (default 100),
     # and the manuscripts are dated to more distinct years than that.
     MAX_VALUES_PER_FACET = 1000
+    # Meilisearch's default rules with `sort` moved up from fifth place, so a chosen sort holds
+    # among the records that match every word. Without a chosen sort the rule does nothing.
+    RANKING_RULES = ("words", "sort", "typo", "proximity", "attributeRank", "wordPosition", "exactness")
     # The SDK's 5s default is routinely exceeded by a settings update or a swap
     # on a large index (graphs is ~25k docs), aborting the sync mid-reindex.
     TASK_TIMEOUT_MS = 120_000
@@ -61,6 +64,7 @@ class MeilisearchIndexWriter(MeilisearchAdapter):
             index.update_faceting_settings({"maxValuesPerFacet": self.MAX_VALUES_PER_FACET}),
             # Charter dates (1124 vs 1224) must match exactly, not fuzzily.
             index.update_typo_tolerance({"disableOnNumbers": True}),
+            index.update_ranking_rules(list(self.RANKING_RULES)),
         ]
         # Tasks for one index run in order, so awaiting the last settings task
         # awaits them all — settings must land before documents or a swap.

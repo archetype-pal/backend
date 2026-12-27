@@ -69,7 +69,6 @@ DEFAULT_SITE_FEATURES: dict[str, Any] = {
         "news": True,
         "blogs": True,
         "featureArticles": True,
-        "events": True,
         "about": True,
     },
     "sectionOrder": [
@@ -80,7 +79,6 @@ DEFAULT_SITE_FEATURES: dict[str, Any] = {
         "featureArticles",
         "about",
         "news",
-        "events",
     ],
     "features": {"manuscriptDescriptions": True},
     # The brand colours the backoffice "UI customization" panel edits — the

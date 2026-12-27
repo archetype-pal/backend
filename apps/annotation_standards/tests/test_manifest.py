@@ -2,8 +2,9 @@
 
 import pytest
 
-from apps.annotation_standards.manifest import build_manifest
+from apps.annotation_standards.manifest import _licence_uri, build_manifest
 from apps.annotations.models import Graph
+from apps.common.tests.query_counts import assert_query_count_constant
 from apps.manuscripts.models import ImageText
 from apps.manuscripts.tests.factories import ItemImageFactory, image_text, text_region
 from apps.scribes.tests.factories import HandFactory
@@ -191,3 +192,94 @@ def test_manifest_endpoint_shows_editorial_graphs_to_signed_in_users_only(api_cl
     graph_page = res.data["items"][0]["annotations"][0]
     assert [item["motivation"] for item in graph_page["items"]] == ["commenting"]
     assert "illegible" in res.content.decode()
+
+
+CC_BY = "https://creativecommons.org/licenses/by/4.0/"
+CC_BY_URI = "http://creativecommons.org/licenses/by/4.0/"
+
+
+def _manifest_of(*images):
+    return build_manifest(images[0].item_part, images=list(images), texts_by_image={}, graph_lookup={}, dims=_stub_dims)
+
+
+def test_manifest_without_a_notice_has_no_rights():
+    manifest = _manifest_of(ItemImageFactory())
+
+    assert not {"rights", "requiredStatement"} & (manifest.keys() | manifest["items"][0].keys())
+
+
+def test_manifest_carries_the_repository_notice_and_licence():
+    image = ItemImageFactory()
+    repository = image.item_part.current_item.repository
+    repository.attribution, repository.rights_statement = "© The Library", CC_BY
+
+    manifest = _manifest_of(image)
+
+    assert manifest["requiredStatement"]["value"] == {"none": [f"© The Library {CC_BY}"]}
+    assert manifest["rights"] == CC_BY_URI
+    assert "requiredStatement" not in manifest["items"][0]
+
+
+def test_a_rights_page_that_is_no_licence_only_appears_in_the_notice():
+    image = ItemImageFactory()
+    image.item_part.current_item.repository.rights_statement = "https://library.example.org/terms"
+
+    manifest = _manifest_of(image)
+
+    assert manifest["requiredStatement"]["value"] == {"none": ["https://library.example.org/terms"]}
+    assert "rights" not in manifest
+
+
+def test_an_image_with_its_own_notice_states_it_on_its_canvas():
+    image = ItemImageFactory(attribution="© A photographer")
+    image.item_part.current_item.repository.rights_statement = CC_BY
+
+    canvas = _manifest_of(image)["items"][0]
+
+    assert canvas["requiredStatement"]["value"] == {"none": [f"© A photographer {CC_BY}"]}
+    assert canvas["rights"] == CC_BY_URI
+
+
+def test_manifest_of_a_part_without_a_current_item():
+    image = ItemImageFactory(item_part__current_item=None)
+
+    assert "requiredStatement" not in _manifest_of(image)
+
+
+@pytest.mark.parametrize(
+    ("address", "uri"),
+    [
+        (CC_BY, CC_BY_URI),
+        ("https://www.creativecommons.org/licenses/by/4.0", CC_BY_URI),
+        ("https://creativecommons.org/licenses/by/4.0/deed.en", CC_BY_URI),
+        ("https://creativecommons.org/licenses/by/4.0/legalcode", CC_BY_URI),
+        ("https://creativecommons.org/licenses/by-nc/2.0/uk/", "http://creativecommons.org/licenses/by-nc/2.0/uk/"),
+        (
+            "https://creativecommons.org/publicdomain/zero/1.0/?ref=x",
+            "http://creativecommons.org/publicdomain/zero/1.0/",
+        ),
+        ("https://rightsstatements.org/page/InC-NC/1.0/?language=en", "http://rightsstatements.org/vocab/InC-NC/1.0/"),
+        ("https://creativecommons.org/about/", None),
+        ("https://library.example.org/terms", None),
+        ("", None),
+    ],
+)
+def test_licence_uri(address, uri):
+    assert _licence_uri(address) == uri
+
+
+def test_manifest_endpoint_states_each_notice_without_a_query_per_image(api_client):
+    first = ItemImageFactory(attribution="© Photographer 0")
+    part = first.item_part
+    repository = part.current_item.repository
+    repository.attribution = "© The Library"
+    repository.save()
+    url = f"/api/v1/iiif/item-parts/{part.id}/manifest"
+
+    data = api_client.get(url).data
+
+    assert data["requiredStatement"]["value"] == {"none": ["© The Library"]}
+    assert data["items"][0]["requiredStatement"]["value"] == {"none": ["© Photographer 0"]}
+    assert_query_count_constant(
+        api_client, url, lambda count: ItemImageFactory.create_batch(count, item_part=part, attribution="© Other")
+    )

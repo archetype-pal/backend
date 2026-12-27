@@ -70,8 +70,9 @@ class IndexRegistration:
 
     @property
     def index_sortable_attributes(self) -> list[str]:
-        """What the Meilisearch index is told to sort on: the public attributes plus the alias targets."""
-        return list(dict.fromkeys([*self.sortable_attributes, *self.sort_aliases.values()]))
+        """What the Meilisearch index is told to sort on: the public attributes, alias targets and tiebreakers."""
+        tiebreakers = (attribute for names in self.sort_tiebreakers.values() for attribute in names)
+        return list(dict.fromkeys([*self.sortable_attributes, *self.sort_aliases.values(), *tiebreakers]))
 
     def sort_attribute(self, attribute: str) -> str:
         return self.sort_aliases.get(attribute, attribute)
@@ -120,8 +121,11 @@ _TEXT_CONTEXT_SORTABLE = [
 # Facet order is the order the UI shows the rail in. `status` is filterable and sortable
 # but not a facet: the public indexes only ever hold Live and Reviewed rows.
 _TEXT_CONTEXT_FACETS = ["text_type", "type", "repository_city", "repository_name", "date_min", "date_max"]
-# Every index that carries a manuscript's shelfmark sorts it in natural order.
+# Every index that carries a manuscript's shelfmark sorts it in natural order, and an image's
+# locus too.
 _SHELFMARK_SORT = {"shelfmark": "shelfmark_sort"}
+_LOCUS_SORT = {**_SHELFMARK_SORT, "locus": "locus_sort"}
+_CATALOGUE_NUMBER_SORT = {"catalogue_numbers": "catalogue_numbers_sort"}
 
 
 def _mentions_index(
@@ -143,7 +147,7 @@ def _mentions_index(
         prefetch_related=_TEXT_DERIVED_PREFETCH,
         filterable_attributes=["id", "image_text", "name", type_field, "ref", *_TEXT_CONTEXT_FILTERABLE],
         sortable_attributes=["id", "name", type_field, *_TEXT_CONTEXT_SORTABLE],
-        sort_aliases=_SHELFMARK_SORT,
+        sort_aliases=_LOCUS_SORT,
         default_facet_attributes=[type_field, *_TEXT_CONTEXT_FACETS],
         searchable_attributes=["name", type_field, "ref", "repository_name", "shelfmark"],
     )
@@ -163,7 +167,8 @@ INDEX_REGISTRY: dict[IndexType, IndexRegistration] = {
             "historical_item__catalogue_numbers__catalogue",
             "historical_item__descriptions__source",
             "historical_item__origins__place",
-            "images",
+            # The first is the picture on the search card.
+            Prefetch("images", queryset=ItemImage.objects.in_reading_order()),
             "msdesc_areas",
         ),
         queryset_filter={"pk__gte": ItemPart.FIRST_REAL_ID},
@@ -202,7 +207,7 @@ INDEX_REGISTRY: dict[IndexType, IndexRegistration] = {
             "date_min",
             "date_max",
         ],
-        sort_aliases={**_SHELFMARK_SORT, "locus": "locus_sort"},
+        sort_aliases={**_LOCUS_SORT, **_CATALOGUE_NUMBER_SORT},
         sort_tiebreakers={"shelfmark": ["locus"]},
         default_facet_attributes=[
             "image_availability",
@@ -275,7 +280,8 @@ INDEX_REGISTRY: dict[IndexType, IndexRegistration] = {
             "date_min",
             "date_max",
         ],
-        sort_aliases=_SHELFMARK_SORT,
+        sort_aliases=_LOCUS_SORT,
+        sort_tiebreakers={"shelfmark": ["sequence", "locus"]},
         default_facet_attributes=[
             "locus",
             "type",
@@ -319,11 +325,13 @@ INDEX_REGISTRY: dict[IndexType, IndexRegistration] = {
             "item_part__historical_item__date",
             "date",
             "place",
+            "scribe",
         ),
         prefetch_related=("item_part__historical_item__catalogue_numbers__catalogue", "descriptions"),
         filterable_attributes=[
             "id",
             "name",
+            "scribe",
             "place",
             "repository_name",
             "repository_city",
@@ -348,9 +356,9 @@ INDEX_REGISTRY: dict[IndexType, IndexRegistration] = {
             "manuscript_date_min",
             "manuscript_date_max",
         ],
-        sort_aliases=_SHELFMARK_SORT,
+        sort_aliases={**_SHELFMARK_SORT, **_CATALOGUE_NUMBER_SORT},
         default_facet_attributes=["repository_city", "repository_name", "place", "date_min", "date_max"],
-        searchable_attributes=["name", "place", "description", "repository_name", "shelfmark"],
+        searchable_attributes=["name", "scribe", "place", "description", "repository_name", "shelfmark"],
     ),
     IndexType.GRAPHS: IndexRegistration(
         index_type=IndexType.GRAPHS,
@@ -419,13 +427,15 @@ INDEX_REGISTRY: dict[IndexType, IndexRegistration] = {
             "hand_date_min",
             "hand_date_max",
         ],
-        sort_aliases=_SHELFMARK_SORT,
+        sort_aliases=_LOCUS_SORT,
+        sort_tiebreakers={"shelfmark": ["sequence", "locus"]},
         default_facet_attributes=[
             "repository_city",
             "repository_name",
             "allograph",
             "character",
             "character_type",
+            "place",
             "components",
             "features",
             "component_features",
@@ -462,7 +472,8 @@ INDEX_REGISTRY: dict[IndexType, IndexRegistration] = {
             "witnesses",
         ],
         sortable_attributes=["id", "text_type", "language", *_TEXT_CONTEXT_SORTABLE],
-        sort_aliases=_SHELFMARK_SORT,
+        sort_aliases=_LOCUS_SORT,
+        sort_tiebreakers={"shelfmark": ["sequence", "locus"]},
         default_facet_attributes=[
             "text_type",
             "type",
@@ -500,7 +511,7 @@ INDEX_REGISTRY: dict[IndexType, IndexRegistration] = {
         prefetch_related=(*_TEXT_DERIVED_PREFETCH, "item_image__texts"),
         filterable_attributes=["id", "image_text", "clause_type", *_TEXT_CONTEXT_FILTERABLE],
         sortable_attributes=["id", "clause_type", *_TEXT_CONTEXT_SORTABLE],
-        sort_aliases=_SHELFMARK_SORT,
+        sort_aliases=_LOCUS_SORT,
         default_facet_attributes=["clause_type", *_TEXT_CONTEXT_FACETS],
         searchable_attributes=["content", "translation", "clause_type", "repository_name", "shelfmark"],
     ),

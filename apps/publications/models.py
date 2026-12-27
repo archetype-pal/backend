@@ -80,7 +80,7 @@ class Publication(models.Model):
         default=Status.DRAFT,
         help_text="With Draft chosen, will only be shown for admin users on the site.",
     )
-    keywords = django_tagulous.models.TagField(force_lowercase=True, max_count=10, blank=True)
+    keywords = django_tagulous.models.TagField(force_lowercase=True, max_count=10, space_delimiter=False, blank=True)
     is_blog_post = models.BooleanField(default=False)
     is_news = models.BooleanField(default=False)
     is_featured = models.BooleanField(default=False)

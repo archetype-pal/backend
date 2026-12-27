@@ -523,6 +523,23 @@ def test_natural_sort_key_orders_digit_runs_numerically(shelfmarks, expected):
     assert sorted(shelfmarks, key=natural_sort_key) == expected
 
 
+@pytest.mark.django_db
+def test_hand_builder_names_the_scribe_but_not_the_placeholder():
+    from apps.scribes.tests.factories import HandFactory, ScribeFactory
+
+    assert build_hand_document(HandFactory(scribe=ScribeFactory(name="Eadwig Basan")))["scribe"] == "Eadwig Basan"
+    assert "scribe" not in build_hand_document(HandFactory(scribe=ScribeFactory(pk=-1)))
+
+
+@pytest.mark.django_db
+def test_hand_builder_reads_html_codes_as_characters():
+    from apps.scribes.tests.factories import HandDescriptionFactory, HandFactory
+
+    hand = HandFactory()
+    HandDescriptionFactory(hand=hand, content="<p>Round&nbsp;hand &amp; pointed</p>")
+    assert build_hand_document(hand)["description"] == "Round hand & pointed"
+
+
 def test_natural_sort_key_keeps_none():
     assert natural_sort_key(None) is None
 
@@ -581,3 +598,30 @@ def test_catalogue_numbers_are_a_list_on_every_index(index_type):
 
     assert documents
     assert all(doc["catalogue_numbers"] == [str(first), str(second)] for doc in documents)
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("index_type", [IndexType.ITEM_PARTS, IndexType.HANDS])
+def test_catalogue_numbers_sort_by_number(index_type):
+    from apps.manuscripts.tests.factories import CatalogueNumberFactory, ItemPartFactory
+    from apps.scribes.tests.factories import HandFactory
+    from apps.search.registry import INDEX_REGISTRY, get_queryset_for_index
+
+    first = CatalogueNumberFactory(historical_item=ItemPartFactory().historical_item, number="9")
+    CatalogueNumberFactory(historical_item=ItemPartFactory().historical_item, number="10", catalogue=first.catalogue)
+    # As text, 11 comes before 8; the manuscript still belongs under 8.
+    several = ItemPartFactory().historical_item
+    for number in ("11", "8"):
+        CatalogueNumberFactory(historical_item=several, number=number, catalogue=first.catalogue)
+    unnumbered = ItemPartFactory()
+    for item_part in type(unnumbered).objects.all():
+        HandFactory(item_part=item_part)
+
+    registration = INDEX_REGISTRY[index_type]
+    documents = [doc for obj in get_queryset_for_index(index_type) for doc in registration.documents(obj)]
+    key = registration.sort_attribute("catalogue_numbers")
+    ordered = sorted((doc for doc in documents if key in doc), key=lambda doc: doc[key])
+
+    numbers = [[number.split()[-1] for number in doc["catalogue_numbers"]] for doc in ordered]
+    assert numbers == [["11", "8"], ["9"], ["10"]]
+    assert len(documents) == 4

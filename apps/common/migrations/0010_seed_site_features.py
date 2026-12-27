@@ -38,7 +38,6 @@ DEFAULT_SITE_FEATURES = {
         "news": True,
         "blogs": True,
         "featureArticles": True,
-        "events": True,
         "about": True,
     },
     "sectionOrder": [
@@ -49,7 +48,6 @@ DEFAULT_SITE_FEATURES = {
         "featureArticles",
         "about",
         "news",
-        "events",
     ],
     "features": {"manuscriptDescriptions": True},
     "theme": {

@@ -6,7 +6,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) before contributing: workflow, the checks
 
 ## Stack
 
-- **Database:** PostgreSQL 18
+- **Database:** PostgreSQL 19
 - **Search:** Meilisearch
 - **IIIF:** [SIPI](https://github.com/dasch-swiss/sipi)
 - **API:** Django 6.1 / Django REST Framework, Celery (Python 3.15, uv, Docker Compose)
@@ -30,7 +30,7 @@ Works on Linux, macOS (Apple Silicon included — every image is multi-arch),
 and Windows. On Windows run commands from WSL2 (recommended) or Git Bash so
 `just` and the shell recipes work.
 
-Existing local PostgreSQL 17 volumes need a one-time migration before using the PostgreSQL 18 compose service. See [`docs/postgresql-18-upgrade.md`](docs/postgresql-18-upgrade.md).
+A local database from PostgreSQL 18 has to be copied once: `just postgres-upgrade-18-to-19`. It keeps the old volume, and the recipes refuse to start on an empty database until you have run it. To start afresh instead, remove the old volume: `just down && docker volume rm archetype-dev_postgres18`.
 
 ### Testing
 
@@ -70,7 +70,7 @@ The infrastructure repo's `env_file.example` is the full deployment env. Before 
 - [`docs/search-operations.md`](docs/search-operations.md) — runbook for indexing, health checks and incident recovery.
 - [`docs/architecture-proposal.md`](docs/architecture-proposal.md) — assessment of the current structure and the proposed target architecture (modular monolith, change log + projections, split entrypoints).
 - [`docs/refactor-roadmap.md`](docs/refactor-roadmap.md) — what is still open after the consolidation pass.
-- [`docs/tei-backup-migration.md`](docs/tei-backup-migration.md) and [`docs/postgresql-18-upgrade.md`](docs/postgresql-18-upgrade.md) — one-off procedures.
+- [`docs/tei-backup-migration.md`](docs/tei-backup-migration.md) — a one-off procedure.
 - Deployment, backup and runtime incidents: the [infrastructure repo](https://github.com/archetype-pal/infrastructure) (`docs/` there).
 
 ## Acknowledgements

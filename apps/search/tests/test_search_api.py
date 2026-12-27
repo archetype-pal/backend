@@ -5,6 +5,8 @@ that the filters, sorts and date windows the views compile are ones Meilisearch
 takes, on every index.
 """
 
+import base64
+import json
 import math
 from uuid import uuid4
 
@@ -16,8 +18,8 @@ from rest_framework import status
 from apps.annotations.models import Graph
 from apps.annotations.tests.factories import GraphFactory
 from apps.search.meilisearch.writer import MeilisearchIndexWriter
-from apps.search.services import IndexingService
-from apps.search.types import IndexType
+from apps.search.services import IndexingService, SearchService
+from apps.search.types import IndexType, SearchQuery
 from apps.vision.models import GlyphEmbedding
 from apps.vision.services import glyph_search
 
@@ -309,3 +311,56 @@ class TestSimilarAPI:
 
         assert api_client.get(f"/api/v1/search/graphs/{region.pk}/similar/").status_code == status.HTTP_404_NOT_FOUND
         assert "_vectors" not in api_client.get(f"/api/v1/search/graphs/{first.pk}/").data
+
+
+@pytest.mark.django_db
+def test_a_chosen_sort_holds_when_there_is_a_keyword(api_client, meilisearch_indexes):
+    # The later one matches better: its words stand together.
+    _seed_documents(
+        IndexType.TEXTS,
+        [
+            {"id": 900001, "content": "rex Zalexander", "date_min": 1231, "date_max": 1231},
+            {"id": 900002, "content": "rex Scottorum dominus noster Zalexander", "date_min": 1113, "date_max": 1113},
+        ],
+    )
+
+    def ids(**params):
+        response = api_client.get("/api/v1/search/texts/", {"q": "rex Zalexander", **params})
+        return [row["id"] for row in response.data["results"] if row["id"] > 900000]
+
+    assert ids() == [900001, 900002]
+    assert ids(ordering="date_min") == [900002, 900001]
+
+
+@pytest.mark.django_db
+def test_query_builder_conditions_select_the_right_records(api_client, meilisearch_indexes):
+    long_text = "word " * 200
+    _seed_documents(
+        IndexType.ITEM_PARTS,
+        [
+            {"id": 910001, "format": "90mm wide", "repository_name": "Zurich", "description": f"{long_text}granted"},
+            {"id": 910002, "format": "", "repository_name": "Zug", "description": "sealed"},
+            {"id": 910003, "repository_name": "Bern", "description": "granted and sealed"},
+        ],
+    )
+
+    def ids(*conditions, op="AND"):
+        items = [{"t": "cond", "field": field, "op": name, "value": value} for field, name, value in conditions]
+        tree = json.dumps({"t": "group", "op": op, "items": items}).encode()
+        params = {"qb": base64.urlsafe_b64encode(tree).decode().rstrip("="), "limit": 1000}
+        response = api_client.get("/api/v1/search/item-parts/", params)
+        return {row["id"] for row in response.data["results"] if row["id"] > 910000}
+
+    assert ids(("format", "is_empty", "")) == {910002, 910003}
+    assert ids(("format", "is_not_empty", "")) == {910001}
+    assert ids(("repository_name", "starts_with", "zu")) == {910001, 910002}
+    # Past the 468 bytes that Meilisearch's own CONTAINS filter reads.
+    assert ids(("description", "contains", "granted")) == {910001, 910003}
+    by_id = SearchQuery(q="granted", attributes_to_retrieve=["id"], highlight=False)
+    assert all(hit.keys() == {"id"} for hit in SearchService().search(IndexType.ITEM_PARTS, by_id).hits)
+    assert ids(("description", "contains", "granted"), ("description", "contains", "sealed")) == {910003}
+    assert ids(("description", "contains", "granted"), ("repository_name", "is", "Zug"), op="OR") == {
+        910001,
+        910002,
+        910003,
+    }

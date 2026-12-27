@@ -1,12 +1,13 @@
 """HTTP query parameters → `SearchQuery`. Nothing past this module sees a raw query string."""
 
-from dataclasses import replace
+from functools import partial
 from typing import Any
 
 from apps.common.query_params import TRUE_VALUES
 from apps.search.filter_contract import normalize_filter_attribute, sanitize_filter_spec
 from apps.search.qb_parser import parse_qb_param
 from apps.search.registry import get_registration
+from apps.search.services import SearchService
 from apps.search.types import DateWindow, FilterSpec, IndexType, SearchQuery, SortSpec
 
 # Meilisearch rejects an offset past 2**64 - 1, so an unbounded one is a 500.
@@ -153,17 +154,9 @@ def _parse_filter_spec(query_params: Any, index_type: IndexType) -> FilterSpec:
     spec.empty = list(dict.fromkeys(spec.empty))
     spec.not_empty = list(dict.fromkeys(spec.not_empty))
 
-    qb = parse_qb_param((query_params.get("qb") or "").strip(), index_type)
-    if qb is not None:
-        exprs = [e for e in (spec.qb_expr, qb.qb_expr) if e]
-        spec = replace(
-            spec,
-            contains={**spec.contains, **qb.contains},
-            starts_with={**spec.starts_with, **qb.starts_with},
-            empty=list(dict.fromkeys([*spec.empty, *qb.empty])),
-            not_empty=list(dict.fromkeys([*spec.not_empty, *qb.not_empty])),
-            qb_expr=" AND ".join(f"({e})" for e in exprs) if len(exprs) > 1 else (exprs[0] if exprs else None),
-        )
+    spec.qb_expr = parse_qb_param(
+        query_params.get("qb") or "", index_type, partial(SearchService().matching_ids, index_type)
+    )
     return sanitize_filter_spec(spec, index_type)
 
 

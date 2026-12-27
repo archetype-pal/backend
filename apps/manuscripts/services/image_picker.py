@@ -5,7 +5,7 @@ from pathlib import Path
 from apps.manuscripts.models import ItemImage
 from apps.manuscripts.services.iiif import get_iiif_url
 
-_IMAGE_EXTENSIONS: tuple[str, ...] = (".png", ".jpg", ".jpeg", ".gif", ".tif", ".tiff", ".jp2")
+IMAGE_EXTENSIONS: tuple[str, ...] = (".png", ".jpg", ".jpeg", ".gif", ".tif", ".tiff", ".jp2")
 
 
 def build_image_picker_payload(*, media_root: str, relative_path: str) -> dict[str, list[dict[str, str]]]:
@@ -23,7 +23,7 @@ def build_image_picker_payload(*, media_root: str, relative_path: str) -> dict[s
             item_relative: str = str(Path(relative_path) / item.name) if relative_path else item.name
             if item.is_dir():
                 folders.append({"name": item.name, "path": item_relative})
-            elif item.name.lower().endswith(_IMAGE_EXTENSIONS):
+            elif item.name.lower().endswith(IMAGE_EXTENSIONS):
                 images.append({"name": item.name, "path": item_relative, "url": get_iiif_url(item_relative)})
 
     return {"folders": folders, "images": images}

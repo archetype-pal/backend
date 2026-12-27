@@ -22,11 +22,8 @@ DEFAULT_LABELS = {
     "searchCategoryPeople": {"en": "People", "fr": "Personnes"},
     "searchCategoryPlaces": {"en": "Places", "fr": "Lieux"},
     "siteTitle": {"en": "Archetype", "fr": "Archetype"},
-    "siteTagline": {
-        "en": "Archetype website tag line",
-        "fr": "Archetype website tag line",
-    },
-    # An empty footer line is hidden.
+    # An empty tagline or footer line is hidden.
+    "siteTagline": {"en": "", "fr": ""},
     "footerLine1": {"en": "", "fr": ""},
     "footerLine2": {"en": "", "fr": ""},
     "footerBottomLine": {"en": "", "fr": ""},

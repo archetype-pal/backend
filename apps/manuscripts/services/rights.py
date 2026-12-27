@@ -10,10 +10,10 @@ honest default is refusal, and clearing an archive means recording that someone
 actually asked and got an answer in writing.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import cast
 
-from apps.manuscripts.models import ItemImage, Repository
+from apps.manuscripts.models import ItemImage, ItemPart, Repository
 
 
 @dataclass(frozen=True)
@@ -30,20 +30,24 @@ class ImageRights:
         return self.derivative_release == cast(str, Repository.DerivativeRelease.PERMITTED)
 
 
-def repository_for(image: ItemImage) -> Repository | None:
-    """The holding repository, via the catalogue chain, or None if unrecorded."""
-    item_part = getattr(image, "item_part", None)
-    current_item = getattr(item_part, "current_item", None)
-    return getattr(current_item, "repository", None)
-
-
 def resolve(image: ItemImage) -> ImageRights:
     """Terms for *image*: each field of its notice falls back to its repository's."""
-    repository = repository_for(image)
+    inherited = inherited_rights(image.item_part)
+    return replace(
+        inherited,
+        rights_statement=image.rights_statement or inherited.rights_statement,
+        attribution=image.attribution or inherited.attribution,
+    )
+
+
+def inherited_rights(item_part: ItemPart) -> ImageRights:
+    """The terms of a part's repository, which its images have unless they set their own. A part may have none."""
+    current_item = item_part.current_item
+    repository = current_item.repository if current_item else None
     return ImageRights(
         repository=repository.label if repository else "",
-        rights_statement=image.rights_statement or (repository.rights_statement if repository else ""),
-        attribution=image.attribution or (repository.attribution if repository else ""),
+        rights_statement=repository.rights_statement if repository else "",
+        attribution=repository.attribution if repository else "",
         derivative_release=(
             repository.derivative_release if repository else cast(str, Repository.DerivativeRelease.UNKNOWN)
         ),
