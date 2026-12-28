@@ -19,7 +19,11 @@ pytestmark = pytest.mark.django_db
 SHAPE = {
     "type": "Feature",
     "geometry": {"type": "Polygon", "coordinates": [[[0, 0], [1, 0], [1, 1], [0, 0]]]},
-    "properties": {"saved": 1, "elementid": {"refs": [{"text": "salutem", "type": "salutation"}]}},
+    "properties": {
+        "saved": 1,
+        "elementid": {"refs": [{"text": "salutem", "type": "salutation"}]},
+        "legacy_dpt_elementid": [["", "clause"], ["@text", "salutem"]],
+    },
 }
 PUBLIC_SHAPE = {**SHAPE, "properties": {"saved": 1}}
 

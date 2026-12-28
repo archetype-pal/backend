@@ -93,14 +93,15 @@ class Graph(SoftDeleteModel):
 
     @property
     def public_annotation(self):
-        """`annotation` without `properties.elementid`, which can hold a copy of the linked
+        """`annotation` without the `properties` keys that can hold a copy of the linked
         phrase, taken when its text may still have been a Draft."""
         if not isinstance(self.annotation, dict):
             return self.annotation
         properties = self.annotation.get("properties")
-        if not isinstance(properties, dict) or "elementid" not in properties:
+        if not isinstance(properties, dict):
             return self.annotation
-        kept = {key: value for key, value in properties.items() if key != "elementid"}
+        copies = ("elementid", "legacy_dpt_elementid")
+        kept = {key: value for key, value in properties.items() if key not in copies}
         return {**self.annotation, "properties": kept}
 
     def is_described(self) -> bool:
