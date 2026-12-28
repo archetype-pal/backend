@@ -94,7 +94,16 @@ class GraphAnnotationRulesMixin:
         return attrs
 
 
-class GraphSerializer(GraphDescriptionFields, serializers.ModelSerializer):
+class PublicAnnotationMixin:
+    """Answers with `Graph.public_annotation`, for callers who may not read Draft texts."""
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        data["annotation"] = instance.public_annotation
+        return data
+
+
+class GraphSerializer(PublicAnnotationMixin, GraphDescriptionFields, serializers.ModelSerializer):
     graphcomponent_set = GraphComponentSerializer(many=True, read_only=True)
     item_part = serializers.IntegerField(source="item_image.item_part_id", read_only=True)
     # Each graph's own source image — required so a multi-manuscript selection
@@ -238,7 +247,7 @@ class GraphWriteManagementSerializer(
         ]
 
 
-class GraphViewerWriteSerializer(GraphWriteManagementSerializer):
+class GraphViewerWriteSerializer(PublicAnnotationMixin, GraphWriteManagementSerializer):
     """The viewer's write serializer: the management one plus the labels the viewer renders back."""
 
     item_part = serializers.IntegerField(source="item_image.item_part_id", read_only=True)

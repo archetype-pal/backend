@@ -40,7 +40,7 @@ def build_graph_document(obj) -> dict:
         "item_image": item_image.id if item_image else None,
         "item_part": item_part.id if item_part else None,
         "image_iiif": item_image.image.iiif.info if item_image else None,
-        "coordinates": annotation_json(obj.annotation),
+        "coordinates": annotation_json(obj.public_annotation),
         "is_annotated": obj.is_described(),
         "display_label": display_label(item_part),
         **manuscript_context(item_part),
