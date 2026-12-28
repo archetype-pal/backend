@@ -5,7 +5,7 @@ module to a save, and the review gate in `apps.diplomatic` exists precisely so
 that "the agent proposes" and "the agent writes" stay different things.
 
 Availability is computed, not asserted. `compare_hands` is registered and
-permanently unavailable because W1.2/W1.3 have not been built; `fetch_witnesses`
+never offered, because its measure is still too thinly tested; `fetch_witnesses`
 is available exactly when an expert has approved some witnesses. An agent is
 never offered a tool that would answer with nothing, and the reason a tool is
 missing is a string an operator can read rather than an absence they must infer.
@@ -510,7 +510,7 @@ register(
 
 
 def compare_hands(*args: Any, **kwargs: Any) -> dict[str, Any]:
-    raise ToolError("Hand comparison is not built.")
+    raise ToolError("Ask cannot compare hands.")
 
 
 register(
@@ -525,9 +525,9 @@ register(
         run=compare_hands,
         # Registered but never offered. Named here so the allow-list can hold it
         # from the start, and so the reason it is missing is a sentence rather
-        # than a silence: the roadmap's worked example needs this tool, and it
-        # needs an encoder the programme has not trained.
-        unavailable=lambda: "Hand comparison needs the palaeographic encoder (W1.2/W1.3), which is not built.",
+        # than a silence. The measure exists (W1.3, "similar hands"), but it was
+        # tested on five charters of one scribe, too few to let an answer rest on it.
+        unavailable=lambda: "Hand comparison (W1.3) has been tested on too few attributed charters to answer from.",
     )
 )
 
