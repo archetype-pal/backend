@@ -86,7 +86,7 @@ class TestAllowList:
         assert "fetch_witnesses" in {tool.name for tool in tools.available_for(identity)}
 
     def test_hand_comparison_says_why_it_cannot_run(self, identity, published):
-        with pytest.raises(tools.ToolError, match="W1.2/W1.3"):
+        with pytest.raises(tools.ToolError, match="too few attributed charters"):
             tools.invoke(identity, "compare_hands", {"left_image_text_id": 1, "right_image_text_id": 2})
 
 

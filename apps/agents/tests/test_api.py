@@ -214,7 +214,7 @@ class TestToolsEndpoint:
         assert response.status_code == 200
         by_name = {tool["name"]: tool for tool in response.data["tools"]}
         assert by_name["compare_hands"]["available"] is False
-        assert "W1.2/W1.3" in by_name["compare_hands"]["unavailable_reason"]
+        assert "W1.3" in by_name["compare_hands"]["unavailable_reason"]
         assert by_name["search_charters"]["granted"] is True
 
     def test_it_answers_before_any_identity_exists(self, api_client, db):
