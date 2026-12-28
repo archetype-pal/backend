@@ -91,6 +91,18 @@ class Graph(SoftDeleteModel):
         super().save(*args, **kwargs)
         self._loaded_annotation_type = self.annotation_type
 
+    @property
+    def public_annotation(self):
+        """`annotation` without `properties.elementid`, which can hold a copy of the linked
+        phrase, taken when its text may still have been a Draft."""
+        if not isinstance(self.annotation, dict):
+            return self.annotation
+        properties = self.annotation.get("properties")
+        if not isinstance(properties, dict) or "elementid" not in properties:
+            return self.annotation
+        kept = {key: value for key, value in properties.items() if key != "elementid"}
+        return {**self.annotation, "properties": kept}
+
     def is_described(self) -> bool:
         """An image graph with at least one feature recorded on its components. Reads the
         `graphcomponent_set__features` prefetch where the caller has one."""

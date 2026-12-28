@@ -173,5 +173,5 @@ def region_coordinates(image_text) -> dict[int, str]:
     for graph in graphs.all():
         if graph.annotation is None or graph.annotation_type == Graph.AnnotationType.EDITORIAL:
             continue
-        out[graph.id] = annotation_json(graph.annotation)
+        out[graph.id] = annotation_json(graph.public_annotation)
     return out
