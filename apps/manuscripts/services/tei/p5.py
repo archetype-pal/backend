@@ -10,7 +10,7 @@ _HYPHEN = re.compile("[-=\u00ac\u00ad\u2010\u2011\u2e17]")
 _HTML_ATTRIBUTE = re.compile(r"""\s(?:style|align|class)=(?:"[^"]*"|'[^']*')""")
 
 # Other anchors, such as the footnote marks of pasted Word text, lead nowhere outside their page.
-_WEB_LINK = re.compile(r"""<a\b[^>]*\shref=["'](https?://[^"']*)["'][^>]*>(.*?)</a>""", re.DOTALL)
+_WEB_LINK = re.compile(r"""<a\b[^>]*\shref=["'](https?://[^"']*)["'][^>]*(?<!/)>(.*?)</a>""", re.DOTALL)
 
 
 def _empty_line_break(match: re.Match[str]) -> str:

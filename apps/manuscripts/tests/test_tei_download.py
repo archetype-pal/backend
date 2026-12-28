@@ -106,6 +106,7 @@ def test_a_text_on_no_physical_item_still_names_its_source(api_client):
         ("<em>struck through</em>", '<hi rend="italic">struck through</hi>'),
         ('Walt’<a href="#_ftn1" name="_ftnref1"></a> filio <abbr>Al</abbr>', "Walt’ filio <abbr>Al</abbr>"),
         ('<a class="x" href="https://a.test/?b=1&amp;c=2">x</a>', '<ref target="https://a.test/?b=1&amp;c=2">x</ref>'),
+        ('<a href="https://a.test"/>one <a href="#f">1</a>', "one 1"),
         ('<p style="text-align: left" n="1"><span class="x">a</span></p>', '<p n="1">a</p>'),
     ],
 )
