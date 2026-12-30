@@ -73,7 +73,7 @@ class ScribeManagementViewSet(ManagementViewSet):
     serializer_class = ScribeManagementSerializer
     filterset_fields = ["period"]
     search_fields = ["name", "scriptorium__name"]
-    ordering_fields = ["name", "hand_count"]
+    ordering_fields = ["name", "hand_count", "period__min_weight", "period__max_weight", "scriptorium__name"]
 
 
 class HandManagementViewSet(ManagementViewSet):
@@ -81,7 +81,16 @@ class HandManagementViewSet(ManagementViewSet):
     serializer_class = HandManagementSerializer
     filterset_fields = ["scribe", "item_part", "script", "date"]
     search_fields = ["name", "scribe__name", "script__name", "place__name"]
-    ordering_fields = ["name", "scribe__name"]
+    ordering_fields = [
+        "name",
+        "scribe__name",
+        "item_part__current_item__repository__label",
+        "item_part__current_item__shelfmark",
+        "item_part__current_item_locus",
+        "script__name",
+        "date__min_weight",
+        "date__max_weight",
+    ]
 
 
 class HandDescriptionManagementViewSet(ManagementViewSet):

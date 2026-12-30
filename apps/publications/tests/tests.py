@@ -280,6 +280,16 @@ class PublicationManagementAPITestCase(APITestCase):
 
         assert [row["slug"] for row in res.data["results"]] == [busy.slug, middling.slug, quiet.slug]
 
+    def test_publication_management_sorts_by_status(self):
+        draft = PublicationFactory(status=Publication.Status.DRAFT)
+        published = PublicationFactory(status=Publication.Status.PUBLISHED)
+
+        for ordering, expected in (("status", [draft.slug, published.slug]), ("-status", [published.slug, draft.slug])):
+            with self.subTest(ordering=ordering):
+                res = self.client.get(f"/api/v1/media/management/publications/?ordering={ordering}")
+
+                assert [row["slug"] for row in res.data["results"]] == expected
+
 
 class EventsAPITestCase(APITestCase):
     def setUp(self):

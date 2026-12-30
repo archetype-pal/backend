@@ -53,6 +53,34 @@ class TestScribeManagementViewSet:
         by_hands = management_client.get(self.url, {"ordering": "-hand_count"})
         assert [(row["id"], row["hand_count"]) for row in by_hands.json()["results"]] == [(busy.id, 2), (quiet.id, 0)]
 
+    @pytest.mark.parametrize(
+        ("ordering", "dated_order"),
+        [("period__min_weight,period__max_weight", [2, 1, 0]), ("-period__min_weight,-period__max_weight", [0, 1, 2])],
+    )
+    def test_ordering_by_period_years_with_undated_scribes_last(self, management_client, ordering, dated_order):
+        undated = ScribeFactory(name="Scribe 0", period=None)
+        dated = [
+            ScribeFactory(name=f"Scribe {i}", period=DateFactory(min_weight=first, max_weight=last))
+            for i, (first, last) in enumerate([(1100, 1150), (1100, 1120), (1050, 1250)], start=1)
+        ]
+
+        response = management_client.get(self.url, {"ordering": ordering})
+
+        assert [row["id"] for row in response.json()["results"]] == [dated[i].id for i in dated_order] + [undated.id]
+
+    @pytest.mark.parametrize(
+        ("ordering", "expected"),
+        [("scriptorium__name", ["Durham", "York", None]), ("-scriptorium__name", ["York", "Durham", None])],
+    )
+    def test_ordering_by_scriptorium_name_with_scribes_without_one_last(self, management_client, ordering, expected):
+        ScribeFactory(name="Scribe 0", scriptorium=None)
+        ScribeFactory(name="Scribe 1", scriptorium=PlaceFactory(name="York"))
+        ScribeFactory(name="Scribe 2", scriptorium=PlaceFactory(name="Durham"))
+
+        response = management_client.get(self.url, {"ordering": ordering})
+
+        assert [row["scriptorium_display"] for row in response.json()["results"]] == expected
+
     def test_create_returns_zero_hand_count(self, management_client):
         response = management_client.post(self.url, {"name": "Fresh scribe"}, format="json")
         assert response.status_code == 201
