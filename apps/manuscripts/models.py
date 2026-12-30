@@ -34,6 +34,19 @@ def _type_choices(labels: list[str]) -> list[tuple[str, str]]:
 
 
 class Repository(models.Model):
+    class DerivativeRelease(models.TextChoices):
+        """Whether derived images (crops) from this repository may be redistributed.
+
+        The unit of negotiation is the archive, not the photograph — you clear
+        terms with an institution — so this is the field that answers "may this
+        material go into a published dataset?" for everything it holds.
+        """
+
+        UNKNOWN = "unknown", "Unknown — not yet asked"
+        PENDING = "pending", "Asked, awaiting an answer"
+        PERMITTED = "permitted", "Permitted in writing"
+        PROHIBITED = "prohibited", "Refused"
+
     name = models.CharField(max_length=100)
     label = models.CharField(max_length=30)
     place = models.ForeignKey(
@@ -48,6 +61,13 @@ class Repository(models.Model):
     attribution = models.TextField(blank=True, default="", db_default="")
     # Staff-only: who was asked, when, and what they answered.
     rights_notes = models.TextField(blank=True, default="", db_default="")
+
+    derivative_release = models.CharField(
+        max_length=16,
+        choices=DerivativeRelease.choices,
+        default=DerivativeRelease.UNKNOWN,
+        db_default=DerivativeRelease.UNKNOWN,
+    )
 
     def __str__(self):
         return self.label

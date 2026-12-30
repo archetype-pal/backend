@@ -23,6 +23,7 @@ from django.db import models
 
 from apps.annotations.models import Graph
 from apps.common.models import Date, Place
+from apps.diplomatic.models import CharterEntity
 from apps.manuscripts.models import (
     BibliographicSource,
     CatalogueNumber,
@@ -212,4 +213,6 @@ DEPENDENCIES: dict[type[models.Model], tuple[IndexDependency, ...]] = {
         ),
     ),
     ItemFormat: (IndexDependency((IndexType.ITEM_PARTS,), _rows(ItemPart.objects, "historical_item__format_id")),),
+    # A text document lists the granters, beneficiaries and witnesses approved for it.
+    CharterEntity: (IndexDependency((IndexType.TEXTS,), _attr("image_text_id")),),
 }

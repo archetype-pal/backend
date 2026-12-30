@@ -1,4 +1,3 @@
-from dataclasses import asdict
 from typing import cast
 
 from rest_framework import serializers
@@ -191,4 +190,5 @@ class ImageSerializer(serializers.ModelSerializer):
         ]
 
     def get_rights(self, obj: ItemImage) -> dict[str, str]:
-        return asdict(resolve(obj))
+        terms = resolve(obj)
+        return {"rights_statement": terms.rights_statement, "attribution": terms.attribution}

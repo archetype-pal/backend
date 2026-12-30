@@ -2448,6 +2448,9 @@ components:
           type: array
           items:
             type: string
+        item_part_label:
+          type: string
+          readOnly: true
         rights_statement:
           type: string
           format: uri

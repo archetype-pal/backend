@@ -76,6 +76,16 @@ first):
   reindex `scribes` once both containers run the new image. Until then a
   Period sort fails, because the index has not been told about the new
   attributes.
+- `_vectors.glyph` and `has_glyph_vector` on `graphs` (glyph similarity,
+  `GET /search/graphs/<pk>/similar/`): `just sync-search-index graphs` once
+  both containers run the new image. Until then `setup-search-indexes` logs
+  that the graphs index `cannot take the embedder; reindex it`, ordinary
+  search is unaffected, and `/similar/` answers 503. Later `embed_glyphs`
+  passes re-sync the glyphs they embed on their own, including glyphs
+  redrawn since their last pass. A change to
+  `apps/vision/services/glyph_search.PARTS` (an encoder, the weights it
+  runs, or a part's weight) changes every vector: re-embed with that
+  encoder, then reindex `graphs`.
 - `manuscript_date`, `manuscript_date_min` and `manuscript_date_max` on
   `hands`, `hand_date`, `hand_date_min` and `hand_date_max` on `graphs`:
   reindex those two indexes once both containers run the new image. Until

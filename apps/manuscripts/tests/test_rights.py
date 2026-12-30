@@ -1,8 +1,11 @@
-"""An image's copyright notice: its repository's by default, its own where set (#241)."""
+"""An image's copyright notice, its repository's by default and its own where set (#241), and who may
+republish its crops (AI programme W0.4): nobody until someone records that an archive said yes."""
 
 import pytest
 
 from apps.common.tests.query_counts import assert_query_count_constant
+from apps.manuscripts.models import Repository
+from apps.manuscripts.services import rights
 from apps.manuscripts.tests.factories import CurrentItemFactory, ItemImageFactory, ItemPartFactory, RepositoryFactory
 
 IMAGES_URL = "/api/v1/manuscripts/item-images/"
@@ -90,6 +93,69 @@ def test_staff_override_the_notice_on_an_image_and_go_back_to_the_repository_one
     # The management row carries only the override, so the form can tell it from the inherited notice.
     assert response.data["attribution"] == ""
     assert api_client.get(f"{IMAGES_URL}{image.pk}/").data["rights"]["attribution"] == "© Example Archive"
+
+
+@pytest.mark.django_db
+class TestResolution:
+    def test_unrecorded_rights_default_to_refusal(self):
+        image = ItemImageFactory()
+
+        terms = rights.resolve(image)
+
+        assert terms.derivative_release == Repository.DerivativeRelease.UNKNOWN
+        assert terms.crops_redistributable is False
+        assert rights.may_redistribute_crops(image) is False
+
+    def test_terms_come_from_the_holding_repository(self):
+        repository = RepositoryFactory(
+            rights_statement="https://rightsstatements.org/vocab/InC-EDU/1.0/",
+            attribution="Reproduced by permission of the Example Archive.",
+            derivative_release=Repository.DerivativeRelease.PERMITTED,
+        )
+        image = ItemImageFactory(item_part=ItemPartFactory(current_item__repository=repository))
+
+        terms = rights.resolve(image)
+
+        assert terms.rights_statement == "https://rightsstatements.org/vocab/InC-EDU/1.0/"
+        assert terms.attribution == "Reproduced by permission of the Example Archive."
+        assert rights.may_redistribute_crops(image) is True
+
+    def test_a_per_image_override_wins(self):
+        repository = RepositoryFactory(rights_statement="https://example.org/repo-terms")
+        image = ItemImageFactory(
+            item_part=ItemPartFactory(current_item__repository=repository),
+            rights_statement="https://creativecommons.org/publicdomain/mark/1.0/",
+        )
+
+        assert rights.resolve(image).rights_statement == "https://creativecommons.org/publicdomain/mark/1.0/"
+
+    @pytest.mark.parametrize(
+        "release",
+        [
+            Repository.DerivativeRelease.UNKNOWN,
+            Repository.DerivativeRelease.PENDING,
+            Repository.DerivativeRelease.PROHIBITED,
+        ],
+    )
+    def test_only_written_permission_clears_crops(self, release):
+        repository = RepositoryFactory(derivative_release=release)
+        image = ItemImageFactory(item_part=ItemPartFactory(current_item__repository=repository))
+
+        assert rights.may_redistribute_crops(image) is False
+
+
+@pytest.mark.django_db
+class TestClearanceSummary:
+    def test_counts_images_per_repository(self):
+        repository = RepositoryFactory(derivative_release=Repository.DerivativeRelease.PERMITTED)
+        part = ItemPartFactory(current_item__repository=repository)
+        ItemImageFactory(item_part=part)
+        ItemImageFactory(item_part=part)
+
+        row = next(r for r in rights.clearance_summary() if r.repository == repository.label)
+
+        assert row.images == 2
+        assert row.cleared is True
 
 
 @pytest.mark.django_db

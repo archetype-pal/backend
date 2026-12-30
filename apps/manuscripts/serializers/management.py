@@ -211,12 +211,14 @@ class ItemImageManagementSerializer(serializers.ModelSerializer):
     annotation_count = serializers.IntegerField(read_only=True)
     image = ImagePathField(max_length=200)
     tags = TagListField()
+    item_part_label = serializers.CharField(source="item_part.display_label", read_only=True)
 
     class Meta:
         model = ItemImage
         fields = [
             "id",
             "item_part",
+            "item_part_label",
             "image",
             "locus",
             "sequence",
